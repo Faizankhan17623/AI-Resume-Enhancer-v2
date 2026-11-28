@@ -36,6 +36,10 @@ const RecruiterPricing = () => {
   const [plans, setPlans] = useState([])
   const [loading, setLoading] = useState(true)
   const [cycle, setCycle] = useState('monthly')
+  // a failed GetAllRecruiterPlans fetch returns null (not []) so it can be told apart from a
+  // genuinely empty plan list sir, per 2026-11-29 audit — this page used to collapse both into
+  // the same `plans.length === 0` branch, same bug already fixed in RecruiterPlanCheckout.jsx
+  const [loadError, setLoadError] = useState(false)
 
   // real max savings across every paid plan sir, computed live instead of hardcoded — per
   // 2026-11-08 audit, the previous "Save up to 13%" badge was wrong for ProMax (actually 20%)
@@ -51,6 +55,7 @@ const RecruiterPricing = () => {
       setLoading(true)
       const result = await dispatch(GetAllRecruiterPlans())
       setPlans(result || [])
+      setLoadError(result === null)
       setLoading(false)
     })()
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -117,9 +122,11 @@ const RecruiterPricing = () => {
 
         {loading ? (
           <Loading text="Loading the plans..." />
-        ) : plans.length === 0 ? (
+        ) : loadError || plans.length === 0 ? (
           <div className="rounded-xl bg-richblack-800 border border-richblack-700 p-16 text-center flex flex-col items-center">
-            <p className="text-richblack-200">Could not load the plans — is the server awake?</p>
+            <p className="text-richblack-200">
+              {loadError ? 'Could not load the plans — is the server awake?' : 'No plans available right now.'}
+            </p>
             <button
               onClick={() => window.location.reload()}
               className="mt-5 px-5 py-2.5 text-sm font-semibold text-richblack-900 bg-yellow-50 rounded-full hover:brightness-110 transition-all duration-200 cursor-pointer"

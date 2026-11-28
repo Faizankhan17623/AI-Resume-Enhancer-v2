@@ -11,16 +11,21 @@ const createAnnouncementSchema = z.object({
     title: z.string({ error: 'Title and message are both required' }).trim().min(1, 'Title and message are both required').max(100),
     message: z.string({ error: 'Title and message are both required' }).trim().min(1, 'Title and message are both required').max(500),
     active: z.boolean().optional(),
-    startsAt: z.coerce.date({ error: 'Invalid start date/time' }).optional(),
-    expiresAt: z.coerce.date({ error: 'Invalid end date/time' }).optional(),
+    // .nullable() alongside .optional() sir, per 2026-11-29 audit — the controller's
+    // validateSchedule sends startsAt/expiresAt as null to mean "clear the schedule", but
+    // .optional() alone only skips a MISSING key. An explicit null was coerced through
+    // `new Date(null)` = 1970-01-01, a truthy Date, so the controller's own `startsAt ? ... : null`
+    // clearing logic took the wrong branch and silently stored a 1970 date instead of clearing it.
+    startsAt: z.coerce.date({ error: 'Invalid start date/time' }).optional().nullable(),
+    expiresAt: z.coerce.date({ error: 'Invalid end date/time' }).optional().nullable(),
 })
 
 const updateAnnouncementSchema = z.object({
     title: z.string().trim().min(1, 'Title is required').max(100).optional(),
     message: z.string().trim().min(1, 'Message is required').max(500).optional(),
     active: z.boolean().optional(),
-    startsAt: z.coerce.date({ error: 'Invalid start date/time' }).optional(),
-    expiresAt: z.coerce.date({ error: 'Invalid end date/time' }).optional(),
+    startsAt: z.coerce.date({ error: 'Invalid start date/time' }).optional().nullable(),
+    expiresAt: z.coerce.date({ error: 'Invalid end date/time' }).optional().nullable(),
 })
 
 module.exports = {
