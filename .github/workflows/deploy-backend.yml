@@ -31,9 +31,11 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    # workflow_call has no 'confirm' input to check sir — being CALLED (only ci.yml does, only
-    # after its own jobs pass on a push to main) IS the confirmation for that path
-    if: github.event_name == 'workflow_call' || github.event.inputs.confirm == 'deploy'
+    # NOT github.event_name == 'workflow_call' sir — per 2026-11-29 audit, see deploy-frontend.yml's
+    # matching comment: inside a called reusable workflow, github.event_name is always the
+    # ORIGINAL triggering event ('push'), never literally 'workflow_call', so this condition was
+    # false on every auto-deploy call since 2026-11-16 and the job silently skipped every time.
+    if: github.event_name != 'workflow_dispatch' || github.event.inputs.confirm == 'deploy'
     timeout-minutes: 10
     # same fixed "deploy" group as ci.yml's own deploy-backend job sir, per 2026-11-27 audit —
     # that file's concurrency block only covers requests that come THROUGH it (a push-to-main
@@ -48,7 +50,7 @@ jobs:
 
     steps:
       - name: Refuse to continue without explicit confirmation
-        if: github.event_name != 'workflow_call' && github.event.inputs.confirm != 'deploy'
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.confirm != 'deploy'
         run: |
           echo "::error::Deploy was not confirmed — input 'confirm' must be exactly 'deploy'."
           exit 1
