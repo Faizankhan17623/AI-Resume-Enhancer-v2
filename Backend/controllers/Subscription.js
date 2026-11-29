@@ -395,7 +395,8 @@ exports.subscriptionWebhook = async (req, res) => {
 exports.cancelSubscription = async (req, res) => {
     try {
         const id = req.User.id
-        const sub = await RazorpaySubscription.findOne({ user: id, status: { $in: ['created', 'authenticated', 'active', 'halted'] } })
+        const scope = scopeForRole(req.User.role)
+        const sub = await RazorpaySubscription.findOne({ user: id, scope, status: { $in: ['created', 'authenticated', 'active', 'halted'] } })
 
         if (!sub) {
             return res.status(404).json({ success: false, message: 'No active subscription found' })
