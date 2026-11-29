@@ -6,7 +6,7 @@ import { Helmet } from 'react-helmet-async'
 import { motion, AnimatePresence } from 'motion/react'
 import Swal from 'sweetalert2'
 import toast from 'react-hot-toast'
-import { FaCrown, FaFileAlt, FaComments, FaSignOutAlt, FaBell, FaLock, FaShieldAlt, FaTrash, FaEdit, FaDownload, FaCheck, FaTimes, FaUserFriends, FaCopy, FaGift, FaSync } from 'react-icons/fa'
+import { FaCrown, FaFileAlt, FaComments, FaSignOutAlt, FaBell, FaLock, FaShieldAlt, FaTrash, FaEdit, FaDownload, FaCheck, FaTimes, FaUserFriends, FaCopy, FaGift } from 'react-icons/fa'
 import DashboardLayout from './DashboardLayout'
 import ShareTestimonialCard from './ShareTestimonialCard'
 import ReferralDashboardModal from './ReferralDashboardModal'
@@ -17,8 +17,8 @@ import PageTransition from '../extra/PageTransition'
 import { GetProfile, UpdateNotificationPrefs, ChangePassword, UpdateFirstName, UpdateLastName, UpdateEmail, UpdateNumber, ExportMyData, GetReferralStats, GetCreditHistory } from '../../Services/operations/User'
 import { GetPushSubscriptionStatus, EnablePushNotifications, DisablePushNotifications } from '../../Services/operations/Notification'
 import { GetPaymentHistory } from '../../Services/operations/Payment'
-import { GetMySubscription, CancelSubscription } from '../../Services/operations/Subscription'
 import { LogoutUser, DeleteAccount } from '../../Services/operations/Auth'
+import { SubscriptionCard } from '../Shared/SubscriptionCard'
 import { getInitial, getAvatarColor } from '../../utils/avatar'
 import { swalDark, passwordInputClass, passwordLabelClass, passwordErrorClass } from '../../utils/accountShared'
 import { formatPlanExpiryDate } from '../../utils/formatDate'
@@ -254,80 +254,6 @@ const CreditHistoryCard = ({ token }) => {
           </div>
         ))}
       </div>
-    </div>
-  )
-}
-
-// auto-renewal status/cancel card sir — shared by both the User Account page (here) and
-// RecruiterAccount.jsx, same as Toggle/EditableField above. Self-fetches via GetMySubscription
-// (the backend derives scope from the logged-in account's role, so this component never needs
-// to know or care which side it's rendering for) and renders nothing at all if no subscription
-// exists yet — a plain one-time-purchase user sees no new UI, matching the auto-renew toggle's
-// own "default is unchanged behavior" principle.
-export const SubscriptionCard = ({ token }) => {
-  const dispatch = useDispatch()
-  const { mySubscription, loading } = useSelector((state) => state.subscription)
-  const [cancelling, setCancelling] = useState(false)
-
-  useEffect(() => {
-    dispatch(GetMySubscription(token))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  if (loading || !mySubscription) return null
-
-  const statusLabel = {
-    created: 'Setting up',
-    authenticated: 'Setting up',
-    active: 'Active',
-    pending: 'Payment pending',
-    halted: 'Payment failed — retrying',
-    cancelled: 'Cancelled',
-    completed: 'Completed',
-    expired: 'Expired',
-  }[mySubscription.status] || mySubscription.status
-
-  const isCancellable = ['created', 'authenticated', 'active', 'halted'].includes(mySubscription.status)
-
-  const handleCancel = () => {
-    Swal.fire({
-      ...swalDark,
-      title: 'Cancel auto-renewal?',
-      html: `Your subscription will stop renewing. You'll keep access until${
-        mySubscription.currentEnd ? ` <strong>${formatPlanExpiryDate(mySubscription.currentEnd)}</strong>` : ' the end of your current billing period'
-      }, then it will not be charged again.`,
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonText: 'Cancel auto-renewal',
-      confirmButtonColor: '#C1443C',
-    }).then((result) => {
-      if (result.isConfirmed) dispatch(CancelSubscription(token, setCancelling))
-    })
-  }
-
-  return (
-    <div className="rounded-xl bg-richblack-800 shadow-md shadow-richblack-900/10 p-6">
-      <div className="flex items-center justify-between mb-1">
-        <h2 className="font-display text-lg text-richblack-5 flex items-center gap-2">
-          <FaSync className="text-caribgreen-100 text-base" /> Auto-renewal
-        </h2>
-        <span className="px-2.5 py-0.5 text-[10px] font-bold uppercase rounded-full border bg-caribgreen-700/30 text-caribgreen-25 border-caribgreen-700">
-          {statusLabel}
-        </span>
-      </div>
-      <p className="text-xs text-richblack-400 mb-4">
-        {mySubscription.plan} — billed {mySubscription.billingCycle === 'yearly' ? 'yearly' : 'monthly'}
-        {mySubscription.currentEnd && <> · next charge <span className="text-richblack-5">{formatPlanExpiryDate(mySubscription.currentEnd)}</span></>}
-      </p>
-      {isCancellable && (
-        <button
-          onClick={handleCancel}
-          disabled={cancelling}
-          className="px-4 py-2 text-sm font-semibold text-pink-100 border border-pink-700 rounded-full hover:bg-pink-700/20 transition-all duration-200 cursor-pointer disabled:opacity-50"
-        >
-          {cancelling ? 'Cancelling...' : 'Cancel auto-renewal'}
-        </button>
-      )}
     </div>
   )
 }
