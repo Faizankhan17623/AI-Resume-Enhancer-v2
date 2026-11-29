@@ -10,7 +10,7 @@ import { FaBell, FaLock, FaTrash, FaEdit, FaDownload, FaUserFriends, FaCopy, FaS
 import RecruiterLayout from './RecruiterLayout'
 import ShareTestimonialCard from '../Dashboard/ShareTestimonialCard'
 import ReferralDashboardModal from '../Dashboard/ReferralDashboardModal'
-import { Toggle, EditableField } from '../Dashboard/Account'
+import { Toggle, EditableField, SubscriptionCard } from '../Dashboard/Account'
 import { swalDark, passwordInputClass, passwordLabelClass, passwordErrorClass } from '../../utils/accountShared'
 import Loading from '../extra/Loading'
 import IconBtn from '../extra/IconBtn'
@@ -297,6 +297,10 @@ const RecruiterAccount = () => {
             )}
           </div>
         )}
+
+        {/* Auto-renewal status/cancel sir — shared component with the User Account page, see
+            Dashboard/Account.jsx's SubscriptionCard; self-hides when no subscription exists */}
+        <SubscriptionCard token={token} />
 
         {/* Email notifications sir — Recruiter-relevant toggle only. notifyStreak/notifyWinBack/
             notifyDigest/notifyHealthCheck/notifyInterviewPrep are candidate/resume-review

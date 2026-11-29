@@ -17,6 +17,7 @@ import mockInterviewReducer from '../Slices/mockInterviewSlice'
 import testReducer from '../Slices/testSlice'
 import testAttemptReducer from '../Slices/testAttemptSlice'
 import jobReducer from '../Slices/jobSlice'
+import subscriptionReducer from '../Slices/subscriptionSlice'
 
 const rootReduers = combineReducers({
     auth: authReducer,
@@ -37,6 +38,7 @@ const rootReduers = combineReducers({
     test: testReducer,
     testAttempt: testAttemptReducer,
     job: jobReducer,
+    subscription: subscriptionReducer,
 })
 
 

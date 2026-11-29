@@ -3,12 +3,13 @@ import { useDispatch, useSelector } from 'react-redux'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { Helmet } from 'react-helmet-async'
 import { motion } from 'motion/react'
-import { FaCheckCircle, FaShieldAlt, FaLock } from 'react-icons/fa'
+import { FaCheckCircle, FaShieldAlt, FaLock, FaSync } from 'react-icons/fa'
 import Navbar from './Navbar'
 import Footer from './Footer'
 import Loading from '../extra/Loading'
 import { GetAllPlans } from '../../Services/operations/Payment'
 import { BuyPlan } from '../../Services/operations/Payment'
+import { BuySubscription } from '../../Services/operations/Subscription'
 
 // pre-payment review/order-details page sir — the separate step the reference screenshots
 // showed between "pick a plan" (Pricing.jsx) and actually opening Razorpay: pick monthly vs
@@ -31,6 +32,9 @@ const PlanCheckout = () => {
 
   const initialCycle = searchParams.get('cycle') === 'yearly' ? 'yearly' : 'monthly'
   const [cycle, setCycle] = useState(initialCycle)
+  // defaults to 'onetime' sir — the existing, proven behavior. A user who never notices or
+  // cares about auto-renew gets exactly what they always got.
+  const [renewalMode, setRenewalMode] = useState('onetime')
   const [agreed, setAgreed] = useState(false)
   const [buying, setBuying] = useState(false)
   const [buyingText, setBuyingText] = useState('')
@@ -84,7 +88,11 @@ const PlanCheckout = () => {
     // Razorpay sessions. Set it synchronously here too, per 2026-11-08 audit.
     if (!plan || !cycleData || !agreed || buying) return
     setBuying(true)
-    dispatch(BuyPlan(planKey, token, user, () => setPaymentDone(true), handleLoadingChange, cycle))
+    if (renewalMode === 'autorenew') {
+      dispatch(BuySubscription(planKey, cycle, token, user, () => setPaymentDone(true), handleLoadingChange))
+    } else {
+      dispatch(BuyPlan(planKey, token, user, () => setPaymentDone(true), handleLoadingChange, cycle))
+    }
   }
 
   // invalid/unknown plan key sir (e.g. someone typed /Checkout/Basic by hand — Basic is free,
@@ -206,19 +214,67 @@ const PlanCheckout = () => {
               )}
             </div>
 
-            {/* Auto-renew disclosure sir — one-time charge (Razorpay order, not a subscription
-                API), so this is disclosure of what happens at the END of the cycle, not an
-                actual recurring mandate. Matches this app's one-time-order architecture. */}
-            <div className="rounded-2xl bg-richblack-800/60 border border-richblack-700 p-5 mb-6 flex gap-3">
-              <FaShieldAlt className="text-warm-200 mt-0.5 shrink-0" />
-              <p className="text-xs text-richblack-300 leading-relaxed">
-                This is a one-time charge for your {cycle === 'yearly' ? 'full year' : 'month'} of access.
-                Your plan will not renew automatically — it's valid until{' '}
-                <strong className="text-richblack-100">{renewalDateFormatted}</strong>. We'll email you
-                7 days, 3 days and 1 day before that date, and again on the day it expires, so you can renew at the
-                then-current price of ₹{cycleData?.priceInRupees.toLocaleString('en-IN')}. No card is stored.
-              </p>
+            {/* One-time vs auto-renew sir — two-option choice, defaults to one-time (the
+                existing, proven behavior). Auto-renew calls BuySubscription (Razorpay
+                Subscriptions, a real recurring mandate) instead of BuyPlan's one-time Order. */}
+            <div className="grid grid-cols-2 gap-3 mb-6">
+              <button
+                onClick={() => setRenewalMode('onetime')}
+                className={`flex items-center justify-center gap-2 rounded-xl p-3 text-sm font-semibold border transition-all duration-200 cursor-pointer ${
+                  renewalMode === 'onetime'
+                    ? 'bg-richblack-800 border-yellow-50 text-richblack-5'
+                    : 'bg-richblack-800/60 border-richblack-700 text-richblack-300 hover:border-richblack-500'
+                }`}
+              >
+                One-time
+              </button>
+              <button
+                onClick={() => setRenewalMode('autorenew')}
+                className={`flex items-center justify-center gap-2 rounded-xl p-3 text-sm font-semibold border transition-all duration-200 cursor-pointer ${
+                  renewalMode === 'autorenew'
+                    ? 'bg-richblack-800 border-yellow-50 text-richblack-5'
+                    : 'bg-richblack-800/60 border-richblack-700 text-richblack-300 hover:border-richblack-500'
+                }`}
+              >
+                <FaSync className="text-xs" /> Auto-renew
+              </button>
             </div>
+
+            {/* Auto-renew disclosure sir — copy flips entirely based on renewalMode. One-time:
+                a Razorpay Order, not a subscription API — disclosure of what happens at the END
+                of the cycle, not an actual recurring mandate (unchanged from before this toggle
+                existed). Auto-renew: a REAL Razorpay Subscription mandate — yearly here means a
+                genuine once-a-year recurring re-charge, a functionally different thing from the
+                one-time yearly option's single upfront payment, so this must say so plainly and
+                never let a user think the two are the same. */}
+            {renewalMode === 'autorenew' ? (
+              <div className="rounded-2xl bg-richblack-800/60 border border-richblack-700 p-5 mb-6 flex gap-3">
+                <FaSync className="text-caribgreen-100 mt-0.5 shrink-0" />
+                <p className="text-xs text-richblack-300 leading-relaxed">
+                  This sets up automatic {cycle === 'yearly' ? 'yearly' : 'monthly'} billing: Razorpay will
+                  charge you ₹{cycleData?.priceInRupees.toLocaleString('en-IN')} every{' '}
+                  {cycle === 'yearly' ? 'year' : 'month'} until you cancel — this is a real recurring mandate,
+                  not a one-time payment.{' '}
+                  {cycle === 'yearly' && (
+                    <>A yearly auto-renew charge is one real payment per year, not a single upfront year like the
+                    one-time yearly option above. </>
+                  )}
+                  You can cancel anytime from your account — you'll keep access until the period you already
+                  paid for ends.
+                </p>
+              </div>
+            ) : (
+              <div className="rounded-2xl bg-richblack-800/60 border border-richblack-700 p-5 mb-6 flex gap-3">
+                <FaShieldAlt className="text-warm-200 mt-0.5 shrink-0" />
+                <p className="text-xs text-richblack-300 leading-relaxed">
+                  This is a one-time charge for your {cycle === 'yearly' ? 'full year' : 'month'} of access.
+                  Your plan will not renew automatically — it's valid until{' '}
+                  <strong className="text-richblack-100">{renewalDateFormatted}</strong>. We'll email you
+                  7 days, 3 days and 1 day before that date, and again on the day it expires, so you can renew at the
+                  then-current price of ₹{cycleData?.priceInRupees.toLocaleString('en-IN')}. No card is stored.
+                </p>
+              </div>
+            )}
 
             {/* Payment method sir */}
             <div className="rounded-2xl bg-richblack-800 border border-richblack-700 p-5 mb-6">
@@ -236,9 +292,14 @@ const PlanCheckout = () => {
                 className="mt-1 accent-yellow-50 cursor-pointer"
               />
               <span className="text-xs text-richblack-300 leading-relaxed">
-                I agree this is a one-time charge of ₹{cycleData?.priceInRupees.toLocaleString('en-IN')} for{' '}
-                {cycle === 'yearly' ? 'one year' : 'one month'} of {PLAN_LABELS[planKey] || planKey}, and I've read
-                the Refund Policy.
+                {renewalMode === 'autorenew'
+                  ? <>I agree to be charged ₹{cycleData?.priceInRupees.toLocaleString('en-IN')} every{' '}
+                    {cycle === 'yearly' ? 'year' : 'month'} automatically until I cancel, for{' '}
+                    {PLAN_LABELS[planKey] || planKey}, and I've read the Refund Policy.</>
+                  : <>I agree this is a one-time charge of ₹{cycleData?.priceInRupees.toLocaleString('en-IN')} for{' '}
+                    {cycle === 'yearly' ? 'one year' : 'one month'} of {PLAN_LABELS[planKey] || planKey}, and I've read
+                    the Refund Policy.</>
+                }
               </span>
             </label>
 
@@ -248,7 +309,11 @@ const PlanCheckout = () => {
               className="w-full py-3 text-sm font-bold rounded-full bg-yellow-50 text-richblack-900 hover:brightness-110 transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-2"
             >
               <FaLock className="text-xs" />
-              {buying ? (buyingText || 'Setting up...') : `Subscribe — ₹${cycleData?.priceInRupees.toLocaleString('en-IN') || ''}`}
+              {buying
+                ? (buyingText || 'Setting up...')
+                : renewalMode === 'autorenew'
+                  ? `Subscribe — ₹${cycleData?.priceInRupees.toLocaleString('en-IN') || ''}/${cycle === 'yearly' ? 'yr' : 'mo'}`
+                  : `Subscribe — ₹${cycleData?.priceInRupees.toLocaleString('en-IN') || ''}`}
             </button>
           </>
         )}

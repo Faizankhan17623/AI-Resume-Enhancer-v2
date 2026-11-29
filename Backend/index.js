@@ -64,6 +64,8 @@ app.use('/api/v1/payment/webhook', express.raw({ type: 'application/json' }))
 // same reasoning as above sir, just for the separate Recruiter-plan webhook
 // (controllers/RecruiterPayment.js) — its own path, own raw-body scope
 app.use('/api/v1/recruiter/payment/webhook', express.raw({ type: 'application/json' }))
+// same reasoning again sir, for the Subscriptions (auto-renewal) webhook — controllers/Subscription.js
+app.use('/api/v1/subscriptions/webhook', express.raw({ type: 'application/json' }))
 
 app.use(express.json())
 // express.json() leaves req.body undefined (not {}) when a request has no body sir —
