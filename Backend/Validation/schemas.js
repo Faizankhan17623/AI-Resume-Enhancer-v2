@@ -53,4 +53,5 @@ module.exports = {
     ...require('./Resume'),
     ...require('./Application'),
     ...require('./Announcement'),
+    ...require('./Subscription'),
 }

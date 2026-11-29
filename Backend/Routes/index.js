@@ -26,6 +26,7 @@ const domains = [
     { name: 'chat', owns: ['/chat'], router: require('./Chat.js') },
     { name: 'payment', owns: ['/payment'], router: require('./Payment.js') },
     { name: 'recruiterPayment', owns: ['/recruiter/payment'], router: require('./RecruiterPayment.js') },
+    { name: 'subscription', owns: ['/subscriptions'], router: require('./Subscription.js') },
     { name: 'review', owns: ['/reviews', '/public/reviews', '/streak', '/leaderboard'], router: require('./Review.js') },
     { name: 'admin', owns: ['/admin', '/announcements'], router: require('./Admin.js') },
     { name: 'grammarCheck', owns: ['/grammar-check'], router: require('./GrammarCheck.js') },
