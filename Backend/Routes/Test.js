@@ -1,7 +1,7 @@
 const express = require('express')
 const route = express.Router()
 const { Auth, isRecruiter, isApprovedRecruiter, isUser } = require('../Middlewares/Auth.js')
-const { violationLimiter, speedProbeLimiter } = require('../Middlewares/RateLimit.js')
+const { violationLimiter, speedProbeLimiter, authedWriteLimiter } = require('../Middlewares/RateLimit.js')
 const { validate } = require('../Middlewares/Validate.js')
 const {
     createTestSchema,
@@ -33,11 +33,14 @@ const {
 // recruiter management sir — isApprovedRecruiter chained right after isRecruiter on every one
 // of these: isRecruiter confirms the role, isApprovedRecruiter confirms an Admin has actually
 // cleared them (see Middlewares/Auth.js). A locked (pending/rejected) Recruiter 403s here.
-route.post('/tests', Auth, isRecruiter, isApprovedRecruiter, validate({ body: createTestSchema }), createTest)
+//
+// authedWriteLimiter added on the write routes sir, per 2026-12-06 code-scanning review — same
+// gap/fix as Routes/Job.js's own write routes, see the comment there. GETs stay unlimited.
+route.post('/tests', Auth, isRecruiter, isApprovedRecruiter, authedWriteLimiter, validate({ body: createTestSchema }), createTest)
 route.get('/tests', Auth, isRecruiter, isApprovedRecruiter, listMyTests)
 route.get('/tests/:testId', Auth, isRecruiter, isApprovedRecruiter, validate({ params: testIdParamSchema }), getTest)
-route.patch('/tests/:testId', Auth, isRecruiter, isApprovedRecruiter, validate({ params: testIdParamSchema, body: updateTestSchema }), updateTest)
-route.post('/tests/:testId/publish', Auth, isRecruiter, isApprovedRecruiter, validate({ params: testIdParamSchema }), publishTest)
+route.patch('/tests/:testId', Auth, isRecruiter, isApprovedRecruiter, authedWriteLimiter, validate({ params: testIdParamSchema, body: updateTestSchema }), updateTest)
+route.post('/tests/:testId/publish', Auth, isRecruiter, isApprovedRecruiter, authedWriteLimiter, validate({ params: testIdParamSchema }), publishTest)
 route.get('/tests/:testId/attempts', Auth, isRecruiter, isApprovedRecruiter, validate({ params: testIdParamSchema }), getTestAttempts)
 
 // candidate attempt flow
@@ -56,8 +59,8 @@ route.get('/tests/:testId/attempts', Auth, isRecruiter, isApprovedRecruiter, val
 route.get('/test-attempts/speed-probe', Auth, isUser, speedProbeLimiter, speedProbe)
 route.get('/test-attempts/preview/:inviteCode', Auth, isUser, validate({ params: inviteCodeParamSchema }), previewTest)
 route.get('/test-attempts/:attemptId', Auth, isRecruiter, isApprovedRecruiter, validate({ params: attemptIdParamSchema }), getAttemptDetail)
-route.post('/test-attempts/start/:inviteCode', Auth, isUser, validate({ params: inviteCodeParamSchema }), startAttempt)
-route.post('/test-attempts/:attemptId/answers', Auth, isUser, validate({ params: attemptIdParamSchema, body: submitAnswersSchema }), submitAnswers)
+route.post('/test-attempts/start/:inviteCode', Auth, isUser, authedWriteLimiter, validate({ params: inviteCodeParamSchema }), startAttempt)
+route.post('/test-attempts/:attemptId/answers', Auth, isUser, authedWriteLimiter, validate({ params: attemptIdParamSchema, body: submitAnswersSchema }), submitAnswers)
 // multipart upload (snapshot image) sir — no JSON body schema to validate, controller checks the file itself
 route.post('/test-attempts/:attemptId/violations', Auth, isUser, violationLimiter, validate({ params: attemptIdParamSchema }), logViolation)
 

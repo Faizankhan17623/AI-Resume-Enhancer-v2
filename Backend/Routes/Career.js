@@ -6,7 +6,10 @@ const { authedWriteLimiter } = require('../Middlewares/RateLimit')
 const { applicationCopilotSchema } = require('../Validation/schemas')
 const { smartMatchSchema, createRoadmapSchema, createFollowUpSchema, toggleFollowUpSchema, interviewFeedbackSchema } = require('../Validation/Career')
 const c = require('../controllers/Career')
-route.get('/career/overview', Auth, isUser, c.getOverview)
+// authedWriteLimiter added sir, per 2026-12-06 code-scanning review — this GET does 4 DB
+// queries plus an in-memory match computation per call, the same cost profile as the write
+// routes below that already carry this limiter, so it gets one too despite being a read.
+route.get('/career/overview', Auth, isUser, authedWriteLimiter, c.getOverview)
 // authedWriteLimiter added sir, per 2026-11-16 audit — the one write route in this file still
 // missing it, despite doing multiple DB reads/populates per call just like its siblings below
 route.post('/career/application-copilot', Auth, isUser, authedWriteLimiter, validate({ body: applicationCopilotSchema }), c.applicationCopilot)
