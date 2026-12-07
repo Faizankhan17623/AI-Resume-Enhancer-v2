@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Helmet } from 'react-helmet-async'
 import { motion, AnimatePresence } from 'motion/react'
+import Swal from 'sweetalert2'
 import { FaStar, FaCheck, FaTimes, FaTrash, FaCommentDots } from 'react-icons/fa'
 import AdminLayout from './AdminLayout'
 import PageTransition from '../extra/PageTransition'
 import Loading from '../extra/Loading'
 import { useMinDurationFlag } from '../../Hooks/useMinDurationFlag'
 import { fadeUp, staggerContainer } from '../../utils/motion'
+import { swalDark } from '../../utils/accountShared'
 import { GetTestimonials, ModerateTestimonial, DeleteTestimonial } from '../../Services/operations/Admin'
 
 const STATUS_FILTERS = [
@@ -43,6 +45,20 @@ const Testimonials = () => {
   const handleStatusFilterChange = (value) => {
     triggerSwitchingTab()
     setStatusFilter(value)
+  }
+
+  // confirm added sir, per 2026-12-07 audit — this fired immediately with zero confirmation,
+  // unlike every other admin delete in the app (Reports.jsx's DeleteReport, etc.)
+  const handleDeleteClick = async (item) => {
+    const { isConfirmed } = await Swal.fire({
+      ...swalDark,
+      title: 'Delete this testimonial?',
+      text: `${item.user?.firstName} ${item.user?.lastName}'s testimonial`,
+      showCancelButton: true,
+      confirmButtonText: 'Delete',
+      confirmButtonColor: '#C1443C',
+    })
+    if (isConfirmed) dispatch(DeleteTestimonial(item._id, token))
   }
 
   return (
@@ -137,7 +153,7 @@ const Testimonials = () => {
                           </button>
                         )}
                         <button
-                          onClick={() => dispatch(DeleteTestimonial(item._id, token))}
+                          onClick={() => handleDeleteClick(item)}
                           title="Delete"
                           className="p-2 rounded-lg text-pink-200 hover:bg-richblack-700 transition-colors duration-200 cursor-pointer"
                         >

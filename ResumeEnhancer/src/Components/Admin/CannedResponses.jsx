@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react'
 import { useSelector } from 'react-redux'
 import { Helmet } from 'react-helmet-async'
 import toast from 'react-hot-toast'
+import Swal from 'sweetalert2'
 import { FaComments, FaTrash, FaPlus } from 'react-icons/fa'
 import AdminLayout from './AdminLayout'
 import PageTransition from '../extra/PageTransition'
 import Loading from '../extra/Loading'
+import { swalDark } from '../../utils/accountShared'
 import { GetCannedResponses, CreateCannedResponse, DeleteCannedResponse } from '../../Services/operations/Admin'
 
 // small library of reusable reply texts sir, per direct request — Admin manages them here,
@@ -55,9 +57,20 @@ const CannedResponses = () => {
     }
   }
 
-  const handleDelete = async (responseId) => {
+  // confirm added sir, per 2026-12-07 audit — this fired immediately with zero confirmation,
+  // unlike every other admin delete in the app (Reports.jsx's DeleteReport, etc.)
+  const handleDelete = async (response) => {
+    const { isConfirmed } = await Swal.fire({
+      ...swalDark,
+      title: 'Delete this canned response?',
+      text: response.title,
+      showCancelButton: true,
+      confirmButtonText: 'Delete',
+      confirmButtonColor: '#C1443C',
+    })
+    if (!isConfirmed) return
     try {
-      await DeleteCannedResponse(responseId, token)
+      await DeleteCannedResponse(response._id, token)
       toast.success('Removed')
       load()
     } catch (error) {
@@ -124,7 +137,7 @@ const CannedResponses = () => {
                 </div>
                 {isAdmin && (
                   <button
-                    onClick={() => handleDelete(r._id)}
+                    onClick={() => handleDelete(r)}
                     className="p-2 rounded-full text-richblack-400 hover:text-pink-100 cursor-pointer shrink-0"
                   >
                     <FaTrash className="text-xs" />
