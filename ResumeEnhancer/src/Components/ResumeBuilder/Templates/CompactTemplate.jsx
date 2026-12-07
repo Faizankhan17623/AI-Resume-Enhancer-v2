@@ -2,12 +2,9 @@
 // template so existing resumes with no color set still render exactly as designed.
 // data.photoUrl is an optional Cloudinary secure_url; templates render it in a circular frame
 // when present and fall back to initials (or nothing) when it isn't.
-const DEFAULT_COLOR = '#7a1f2b'
+import { getInitials } from './templateHelpers'
 
-const getInitials = (name) => {
-  if (!name) return ''
-  return name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('')
-}
+const DEFAULT_COLOR = '#7a1f2b'
 
 const CompactTemplate = ({ data }) => {
   const personalInfo = data?.personalInfo || {}
