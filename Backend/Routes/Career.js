@@ -18,7 +18,9 @@ route.post('/career/roadmap', Auth, isUser, authedWriteLimiter, validate({ body:
 route.get('/career/follow-ups', Auth, isUser, c.listFollowUps)
 route.post('/career/follow-ups', Auth, isUser, authedWriteLimiter, validate({ body: createFollowUpSchema }), c.createFollowUp)
 route.patch('/career/follow-ups/:followUpId', Auth, isUser, authedWriteLimiter, validate({ body: toggleFollowUpSchema }), c.toggleFollowUp)
-route.get('/career/profile', Auth, isUser, c.getProfile)
+// authedWriteLimiter added sir, per 2026-12-08 code-scanning review — this one was the only
+// authenticated per-user route in the file with no limiter at all, unlike every sibling here
+route.get('/career/profile', Auth, isUser, authedWriteLimiter, c.getProfile)
 // authedWriteLimiter added sir, per 2026-12-07 audit — the one write route in this file still
 // missing it, same gap class as getOverview/applicationCopilot above
 route.post('/career/profile/share', Auth, isUser, authedWriteLimiter, c.shareProfile)

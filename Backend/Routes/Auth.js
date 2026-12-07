@@ -90,8 +90,8 @@ route.delete('/delete-account',Auth,authedWriteLimiter,deleteAccount)
 
 // the account page reads everything from here sir
 route.get('/profile',Auth,getProfile)
-route.patch('/profile/notifications',Auth,validate({ body: notificationPrefsSchema }),updateNotificationPrefs)
-route.patch('/profile/onboarding',Auth,completeOnboarding)
+route.patch('/profile/notifications',Auth,authedWriteLimiter,validate({ body: notificationPrefsSchema }),updateNotificationPrefs)
+route.patch('/profile/onboarding',Auth,authedWriteLimiter,completeOnboarding)
 // authedWriteLimiter added sir, per 2026-12-07 audit — same gap as change-password/delete-account above
 route.patch('/profile/first-name',Auth,authedWriteLimiter,validate({ body: updateFirstNameSchema }),updateFirstName)
 route.patch('/profile/last-name',Auth,authedWriteLimiter,validate({ body: updateLastNameSchema }),updateLastName)
