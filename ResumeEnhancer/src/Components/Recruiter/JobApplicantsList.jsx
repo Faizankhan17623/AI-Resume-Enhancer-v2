@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { useParams, Link } from 'react-router'
 import { Helmet } from 'react-helmet-async'
 import { motion, AnimatePresence } from 'motion/react'
+import Swal from 'sweetalert2'
 import { FaExclamationTriangle, FaPaperPlane, FaLock, FaCheck, FaTimes, FaBolt, FaMagic, FaArrowLeft, FaIdCard, FaBookmark, FaRegBookmark, FaFileAlt, FaCalendarAlt, FaCommentDots, FaStar } from 'react-icons/fa'
 import RecruiterLayout from './RecruiterLayout'
 import IconBtn from '../extra/IconBtn'
@@ -13,6 +14,7 @@ import InterviewFeedbackModal from './InterviewFeedbackModal'
 import MessageThreadModal from '../extra/MessageThreadModal'
 import useRecruiterLock from '../../Hooks/useRecruiterLock'
 import { fitTierMeta } from '../../utils/fitTierMeta'
+import { swalDark } from '../../utils/accountShared'
 import {
   GetJobApplicants, InviteApplicantToTest, SetApplicationOutcome,
   BulkInviteApplicantsToTest, BulkSetApplicationOutcome, ToggleShortlist, UpdateApplicantNotes,
@@ -119,7 +121,17 @@ const JobApplicantsList = () => {
   }
 
   const handleOutcome = (applicationId, status) => {
-    dispatch(SetApplicationOutcome(applicationId, status, token, withBusy(status === 'hired' ? 'Marking as hired...' : 'Rejecting...')))
+    Swal.fire({
+      ...swalDark,
+      title: status === 'hired' ? 'Mark this candidate as hired?' : 'Reject this candidate?',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: status === 'hired' ? 'Mark as hired' : 'Reject',
+      confirmButtonColor: status === 'hired' ? undefined : '#C1443C',
+    }).then((result) => {
+      if (!result.isConfirmed) return
+      dispatch(SetApplicationOutcome(applicationId, status, token, withBusy(status === 'hired' ? 'Marking as hired...' : 'Rejecting...')))
+    })
   }
 
   // no busy overlay sir — a quick icon toggle, not worth a full-screen loader for
@@ -172,20 +184,39 @@ const JobApplicantsList = () => {
     setSelected(allSelected ? [] : allSelectableIds)
   }
 
-  const handleBulkInvite = async () => {
+  const handleBulkInvite = () => {
     const ids = selected.filter((id) => selectableForInvite.includes(id))
     if (ids.length === 0) return
-    await dispatch(BulkInviteApplicantsToTest(ids, jobId, token, withBusy('Inviting candidates...')))
-    setSelected([])
+    Swal.fire({
+      ...swalDark,
+      title: `Invite ${ids.length} candidate${ids.length === 1 ? '' : 's'} to the test?`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Invite',
+    }).then(async (result) => {
+      if (!result.isConfirmed) return
+      await dispatch(BulkInviteApplicantsToTest(ids, jobId, token, withBusy('Inviting candidates...')))
+      setSelected([])
+    })
   }
 
   // 'hired' still needs the completed_test/no-test-applied eligibility rule sir; 'rejected' (the
   // manual "close this application" action) works from ANY selected row, any status
-  const handleBulkOutcome = async (status) => {
+  const handleBulkOutcome = (status) => {
     const ids = status === 'rejected' ? selected : selected.filter((id) => selectableForHire.includes(id))
     if (ids.length === 0) return
-    await dispatch(BulkSetApplicationOutcome(ids, status, jobId, token, withBusy(status === 'hired' ? 'Marking as hired...' : 'Rejecting...')))
-    setSelected([])
+    Swal.fire({
+      ...swalDark,
+      title: `${status === 'hired' ? 'Mark' : 'Reject'} ${ids.length} candidate${ids.length === 1 ? '' : 's'}${status === 'hired' ? ' as hired' : ''}?`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: status === 'hired' ? 'Mark as hired' : 'Reject',
+      confirmButtonColor: status === 'hired' ? undefined : '#C1443C',
+    }).then(async (result) => {
+      if (!result.isConfirmed) return
+      await dispatch(BulkSetApplicationOutcome(ids, status, jobId, token, withBusy(status === 'hired' ? 'Marking as hired...' : 'Rejecting...')))
+      setSelected([])
+    })
   }
 
   // rank by AI fit score first sir (the signal available the moment someone applies, before any

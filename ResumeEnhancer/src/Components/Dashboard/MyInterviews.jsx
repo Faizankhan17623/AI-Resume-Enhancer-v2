@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useSelector } from 'react-redux'
 import { Helmet } from 'react-helmet-async'
+import Swal from 'sweetalert2'
 import DashboardLayout from './DashboardLayout'
 import Loading from '../extra/Loading'
 import { GetMyInterviews, ConfirmInterviewSlot, CancelInterview } from '../../Services/operations/Interview'
+import { swalDark } from '../../utils/accountShared'
 
 const statusMeta = {
   proposed: { label: 'Awaiting your response', className: 'bg-yellow-700/30 text-yellow-25 border-yellow-700' },
@@ -53,11 +55,22 @@ export default function MyInterviews() {
     if (ok) load()
   }
 
-  const cancel = async (scheduleId) => {
-    setBusyId(scheduleId)
-    const ok = await CancelInterview(scheduleId, token)
-    setBusyId(null)
-    if (ok) load()
+  const cancel = (scheduleId) => {
+    Swal.fire({
+      ...swalDark,
+      title: 'Cancel this interview?',
+      html: 'This cannot be undone, and the recruiter will be notified.',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Cancel interview',
+      confirmButtonColor: '#C1443C',
+    }).then(async (result) => {
+      if (!result.isConfirmed) return
+      setBusyId(scheduleId)
+      const ok = await CancelInterview(scheduleId, token)
+      setBusyId(null)
+      if (ok) load()
+    })
   }
 
   if (loadError) return <DashboardLayout title="My Interviews"><p className="text-sm text-richblack-400 px-4 lg:px-6 pt-4">Could not load your interviews, please try again.</p></DashboardLayout>

@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useSelector } from 'react-redux'
 import { Helmet } from 'react-helmet-async'
+import Swal from 'sweetalert2'
 import { FaBell, FaTrash, FaMapMarkerAlt, FaBriefcase } from 'react-icons/fa'
 import DashboardLayout from './DashboardLayout'
 import Loading from '../extra/Loading'
 import { GetJobAlerts, ToggleJobAlert, DeleteJobAlert } from '../../Services/operations/JobAlert'
+import { swalDark } from '../../utils/accountShared'
 
 // candidate's saved-search list sir — created from the "Save as alert" button on the public
 // job board (Jobs/JobBoard.jsx). Simple management here: toggle active/paused, or remove.
@@ -33,9 +35,19 @@ export default function JobAlerts() {
     if (ok) load()
   }
 
-  const removeAlert = async (alertId) => {
-    const ok = await DeleteJobAlert(alertId, token)
-    if (ok) load()
+  const removeAlert = (alertId) => {
+    Swal.fire({
+      ...swalDark,
+      title: 'Delete this job alert?',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Delete',
+      confirmButtonColor: '#C1443C',
+    }).then(async (result) => {
+      if (!result.isConfirmed) return
+      const ok = await DeleteJobAlert(alertId, token)
+      if (ok) load()
+    })
   }
 
   if (loadError) return <DashboardLayout title="Job Alerts"><p className="text-sm text-richblack-400 px-4 lg:px-6 pt-4">Could not load your job alerts, please try again.</p></DashboardLayout>

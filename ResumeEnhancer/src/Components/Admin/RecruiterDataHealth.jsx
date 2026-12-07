@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Helmet } from 'react-helmet-async'
+import Swal from 'sweetalert2'
 import { FaHeartbeat, FaExclamationTriangle, FaClock, FaTimesCircle } from 'react-icons/fa'
 import AdminLayout from './AdminLayout'
 import PageTransition from '../extra/PageTransition'
 import Loading from '../extra/Loading'
 import { GetRecruiterDataHealth, ForceExpireJob } from '../../Services/operations/Admin'
 import { utcDateToIstDisplay } from '../../utils/istTime'
+import { swalDark } from '../../utils/accountShared'
 
 // per direct request sir — this session's own debugging kept turning up the same two things by
 // hand (SSH into EC2, write an ad-hoc Mongo query): a published job whose attached test is still
@@ -24,8 +26,19 @@ const RecruiterDataHealth = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const handleForceExpire = (jobId) => {
-    dispatch(ForceExpireJob(jobId, token, (busy) => setClosingId(busy ? jobId : null)))
+  const handleForceExpire = (jobId, jobTitle) => {
+    Swal.fire({
+      ...swalDark,
+      title: 'Force-close this job?',
+      text: jobTitle,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Force close',
+      confirmButtonColor: '#C1443C',
+    }).then((result) => {
+      if (!result.isConfirmed) return
+      dispatch(ForceExpireJob(jobId, token, (busy) => setClosingId(busy ? jobId : null)))
+    })
   }
 
   return (
@@ -128,7 +141,7 @@ const RecruiterDataHealth = () => {
                           Expired {utcDateToIstDisplay(row.expiredAt)}
                         </span>
                         <button
-                          onClick={() => handleForceExpire(row.jobId)}
+                          onClick={() => handleForceExpire(row.jobId, row.jobTitle)}
                           disabled={closingId === row.jobId}
                           className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-pink-700/20 text-pink-100 border border-pink-700 hover:bg-pink-700/30 transition-colors duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                         >

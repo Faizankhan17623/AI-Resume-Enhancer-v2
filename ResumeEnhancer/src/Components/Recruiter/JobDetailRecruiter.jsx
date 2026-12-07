@@ -112,8 +112,18 @@ const JobDetailRecruiter = () => {
     if (ok) dispatch(GetJob(jobId, token))
   }
 
-  const handleClose = async () => {
-    await dispatch(CloseJob(jobId, token, withBusy('Closing the job...')))
+  const handleClose = () => {
+    Swal.fire({
+      ...swalDark,
+      title: 'Close this job?',
+      html: 'It will stop accepting new applications. There is no way to reopen it from here.',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Close job',
+      confirmButtonColor: '#C1443C',
+    }).then((result) => {
+      if (result.isConfirmed) dispatch(CloseJob(jobId, token, withBusy('Closing the job...')))
+    })
   }
 
   // a test attached to a job is still its OWN separate document with its own draft/published
