@@ -969,13 +969,31 @@ exports.bulkBanUsers = async (req, res) => {
                 skipped.push(user.email)
                 continue
             }
-            user.isBanned = banned
-            user.banReason = trimmedReason
-            // same reset as the single-user banUser sir — a stale appeal/one-shot flag from a
-            // PAST suspension must not linger into whatever comes next for this account
-            user.suspensionAppeal = undefined
-            user.supportAppealUsed = false
-            await user.save()
+
+            // atomic still-at-the-same-isBanned claim sir, per 2026-12-07 audit — same race class
+            // already fixed on the single-user banUser above, applied per-row here since a bulk
+            // action is just N concurrent single-user ones from the DB's point of view. A row
+            // that loses the race is simply skipped rather than failing the whole batch.
+            const claimed = await User.findOneAndUpdate(
+                { _id: user._id, isBanned: user.isBanned },
+                {
+                    $set: {
+                        isBanned: banned,
+                        banReason: trimmedReason,
+                        // same reset as the single-user banUser sir — a stale appeal/one-shot
+                        // flag from a PAST suspension must not linger into whatever comes next
+                        suspensionAppeal: undefined,
+                        supportAppealUsed: false,
+                    },
+                },
+                { returnDocument: 'after' }
+            )
+            if (!claimed) {
+                skipped.push(user.email)
+                continue
+            }
+            user.isBanned = claimed.isBanned
+            user.banReason = claimed.banReason
             logAction(adminId, banned ? 'USER_BAN' : 'USER_UNBAN', user, { reason: trimmedReason, bulk: true })
             updated.push(user.email)
 
@@ -1127,16 +1145,39 @@ exports.banUser = async (req, res) => {
             })
         }
 
-        user.isBanned = banned
-        user.banReason = banned ? (reason || '').trim() : undefined
-        // a fresh ban starts with no appeal sir, and un-banning clears any appeal entirely —
-        // otherwise a stale appeal from THIS suspension would linger and confuse a future,
-        // unrelated one. supportAppealUsed resets alongside it for the same reason: a Support
-        // account gets one appeal PER suspension, not one ever — un-banning ends this suspension,
-        // so the next one (if any) starts its own fresh allowance.
-        user.suspensionAppeal = undefined
-        user.supportAppealUsed = false
-        await user.save()
+        const banReason = banned ? (reason || '').trim() : undefined
+
+        // atomic still-at-the-same-isBanned claim sir, per 2026-12-07 audit — same race class
+        // already fixed on updateUserRole/approveRecruiterApplication. The plain read-then-save
+        // this replaced let two concurrent requests (double-click, or a second admin acting on
+        // the same account) both read the old isBanned, both pass the checks above, and both
+        // .save() — no 409 to either admin, no warning that someone else already acted.
+        const claimed = await User.findOneAndUpdate(
+            { _id: userId, isBanned: user.isBanned },
+            {
+                $set: {
+                    isBanned: banned,
+                    banReason,
+                    // a fresh ban starts with no appeal sir, and un-banning clears any appeal
+                    // entirely — otherwise a stale appeal from THIS suspension would linger and
+                    // confuse a future, unrelated one. supportAppealUsed resets alongside it for
+                    // the same reason: a Support account gets one appeal PER suspension, not one
+                    // ever — un-banning ends this suspension, so the next one (if any) starts its
+                    // own fresh allowance.
+                    suspensionAppeal: undefined,
+                    supportAppealUsed: false,
+                },
+            },
+            { returnDocument: 'after' }
+        )
+        if (!claimed) {
+            return res.status(409).json({
+                success: false,
+                message: 'This account was already updated by another request',
+            })
+        }
+        user.isBanned = claimed.isBanned
+        user.banReason = claimed.banReason
 
         logAction(adminId, banned ? 'USER_BAN' : 'USER_UNBAN', user, { reason: user.banReason })
 
@@ -1218,15 +1259,33 @@ exports.rejectSupportAppeal = async (req, res) => {
             })
         }
 
-        user.suspensionAppeal.status = 'reviewed'
-        user.suspensionAppeal.reviewedBy = adminId
-        user.suspensionAppeal.reviewedAt = new Date()
-        // rejecting the one and only appeal IS the permanent-suspension outcome sir — there is
-        // nothing left to appeal after this, so the account moves into the same locked-out-
-        // everywhere state permanentlySuspendSupport below sets directly
-        user.permanentlySuspended = true
-        user.permanentSuspensionReason = user.banReason
-        await user.save()
+        // atomic still-pending claim sir, per 2026-12-07 audit — same race class already fixed
+        // on updateUserRole/banUser above. Without this, two concurrent requests (double-click,
+        // or a second admin) could both pass the pending check above and both save.
+        const claimed = await User.findOneAndUpdate(
+            { _id: userId, 'suspensionAppeal.status': 'pending' },
+            {
+                $set: {
+                    'suspensionAppeal.status': 'reviewed',
+                    'suspensionAppeal.reviewedBy': adminId,
+                    'suspensionAppeal.reviewedAt': new Date(),
+                    // rejecting the one and only appeal IS the permanent-suspension outcome sir
+                    // — there is nothing left to appeal after this, so the account moves into
+                    // the same locked-out-everywhere state permanentlySuspendSupport sets directly
+                    permanentlySuspended: true,
+                    permanentSuspensionReason: user.banReason,
+                },
+            },
+            { returnDocument: 'after' }
+        )
+        if (!claimed) {
+            return res.status(409).json({
+                success: false,
+                message: 'This appeal was already reviewed by another request',
+            })
+        }
+        user.suspensionAppeal = claimed.suspensionAppeal
+        user.permanentlySuspended = claimed.permanentlySuspended
 
         logAction(adminId, 'SUPPORT_APPEAL_REJECTED', user, {})
 
@@ -1305,16 +1364,34 @@ exports.permanentlySuspendSupport = async (req, res) => {
             })
         }
 
-        user.isBanned = true
-        user.banReason = reason
-        user.permanentlySuspended = true
-        user.permanentSuspensionReason = reason
-        // no appeal is possible once permanently suspended sir (Auth.js's ban-exempt path
-        // explicitly excludes this state) — clear anything left over from a prior, separate
-        // suspension so the drawer never shows a stale appeal against this new, final one
-        user.suspensionAppeal = undefined
-        user.supportAppealUsed = false
-        await user.save()
+        // atomic still-not-permanently-suspended claim sir, per 2026-12-07 audit — same race
+        // class already fixed on updateUserRole/banUser/rejectSupportAppeal above. Without this,
+        // two concurrent requests (double-click, or a second admin) could both pass the check
+        // above and both save.
+        const claimed = await User.findOneAndUpdate(
+            { _id: userId, permanentlySuspended: { $ne: true } },
+            {
+                $set: {
+                    isBanned: true,
+                    banReason: reason,
+                    permanentlySuspended: true,
+                    permanentSuspensionReason: reason,
+                    // no appeal is possible once permanently suspended sir (Auth.js's ban-exempt
+                    // path explicitly excludes this state) — clear anything left over from a
+                    // prior, separate suspension so the drawer never shows a stale appeal against
+                    // this new, final one
+                    suspensionAppeal: undefined,
+                    supportAppealUsed: false,
+                },
+            },
+            { returnDocument: 'after' }
+        )
+        if (!claimed) {
+            return res.status(409).json({
+                success: false,
+                message: 'This account was already permanently suspended by another request',
+            })
+        }
 
         logAction(adminId, 'SUPPORT_PERMANENTLY_SUSPENDED', user, { reason })
 
