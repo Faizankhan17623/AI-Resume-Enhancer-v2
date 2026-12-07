@@ -1,14 +1,16 @@
 import LegalPage from './LegalPage'
 
 const RefundPolicy = () => (
-  <LegalPage title="Refund & Cancellation Policy" updatedAt="August 24, 2026">
+  <LegalPage title="Refund & Cancellation Policy" updatedAt="December 7, 2026">
     <section>
       <h2>1. How our plans work</h2>
       <p>
-        Pro and Pro Max are one-time, 30-day purchases — not a recurring subscription. There's no
-        auto-renewal and no mandate set up with Razorpay, so there's nothing to "cancel" the way
-        you would a subscription: when your 30 days end, your account simply reverts to the free
-        Basic plan unless you purchase another 30-day period.
+        Pro and Pro Max are available either as a one-time, 30-day purchase, or as a recurring
+        monthly/yearly subscription billed automatically by Razorpay. A one-time purchase simply
+        reverts your account to the free Basic plan when the 30 days end, unless you purchase
+        another period. A subscription instead renews itself automatically each cycle until you
+        cancel it from your Account page — cancelling stops future billing but keeps your paid
+        access until the period you already paid for ends; it does not itself trigger a refund.
       </p>
     </section>
 
