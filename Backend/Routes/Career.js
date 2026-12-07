@@ -19,7 +19,9 @@ route.get('/career/follow-ups', Auth, isUser, c.listFollowUps)
 route.post('/career/follow-ups', Auth, isUser, authedWriteLimiter, validate({ body: createFollowUpSchema }), c.createFollowUp)
 route.patch('/career/follow-ups/:followUpId', Auth, isUser, authedWriteLimiter, validate({ body: toggleFollowUpSchema }), c.toggleFollowUp)
 route.get('/career/profile', Auth, isUser, c.getProfile)
-route.post('/career/profile/share', Auth, isUser, c.shareProfile)
+// authedWriteLimiter added sir, per 2026-12-07 audit — the one write route in this file still
+// missing it, same gap class as getOverview/applicationCopilot above
+route.post('/career/profile/share', Auth, isUser, authedWriteLimiter, c.shareProfile)
 route.get('/public/career/:shareId', c.getSharedProfile)
 route.get('/public/jobs/:jobId/trust', c.jobTrust)
 route.post('/career/interview-feedback', Auth, isUser, authedWriteLimiter, validate({ body: interviewFeedbackSchema }), c.interviewFeedback)

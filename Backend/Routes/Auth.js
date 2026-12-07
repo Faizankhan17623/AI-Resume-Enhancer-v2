@@ -2,7 +2,7 @@ const express = require('express')
 const route = express.Router()
 const {Calling, CallingFromSavedResume} = require('../controllers/AI')
 const {Auth, isUser} = require('../Middlewares/Auth.js')
-const { authLimiter, otpLimiter, aiLimiter } = require('../Middlewares/RateLimit.js')
+const { authLimiter, otpLimiter, aiLimiter, authedWriteLimiter } = require('../Middlewares/RateLimit.js')
 const { validate } = require('../Middlewares/Validate.js')
 const {
     createUserSchema,
@@ -83,17 +83,20 @@ route.post('/reset-password',authLimiter,validate({ body: resetPasswordSchema })
 // deliberately unauthenticated sir — see controllers/user.js's resolveDeviceAlert for why.
 // authLimiter still applies so the token can't be brute-forced from the outside
 route.post('/device-alert/resolve',authLimiter,validate({ body: deviceAlertResolveSchema }),resolveDeviceAlert)
-route.put('/change-password',Auth,validate({ body: changePasswordSchema }),updatePassword)
-route.delete('/delete-account',Auth,deleteAccount)
+// authedWriteLimiter added sir, per 2026-12-07 audit — these two were missing a dedicated
+// limiter while every other write route in the app has one (see RateLimit.js's own comment)
+route.put('/change-password',Auth,authedWriteLimiter,validate({ body: changePasswordSchema }),updatePassword)
+route.delete('/delete-account',Auth,authedWriteLimiter,deleteAccount)
 
 // the account page reads everything from here sir
 route.get('/profile',Auth,getProfile)
 route.patch('/profile/notifications',Auth,validate({ body: notificationPrefsSchema }),updateNotificationPrefs)
 route.patch('/profile/onboarding',Auth,completeOnboarding)
-route.patch('/profile/first-name',Auth,validate({ body: updateFirstNameSchema }),updateFirstName)
-route.patch('/profile/last-name',Auth,validate({ body: updateLastNameSchema }),updateLastName)
-route.patch('/profile/email',Auth,validate({ body: updateEmailSchema }),updateEmail)
-route.patch('/profile/number',Auth,validate({ body: updateNumberSchema }),updateNumber)
+// authedWriteLimiter added sir, per 2026-12-07 audit — same gap as change-password/delete-account above
+route.patch('/profile/first-name',Auth,authedWriteLimiter,validate({ body: updateFirstNameSchema }),updateFirstName)
+route.patch('/profile/last-name',Auth,authedWriteLimiter,validate({ body: updateLastNameSchema }),updateLastName)
+route.patch('/profile/email',Auth,authedWriteLimiter,validate({ body: updateEmailSchema }),updateEmail)
+route.patch('/profile/number',Auth,authedWriteLimiter,validate({ body: updateNumberSchema }),updateNumber)
 
 // self-signup for Recruiter access sir — isUser blocks Admin/Support/existing-Recruiter
 // accounts from "applying" for a role they already have or aren't eligible for
