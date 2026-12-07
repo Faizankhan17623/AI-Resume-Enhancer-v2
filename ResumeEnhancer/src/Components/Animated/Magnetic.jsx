@@ -19,6 +19,10 @@ function Magnetic({
   const springX = useSpring(x, springOptions);
   const springY = useSpring(y, springOptions);
   useEffect(() => {
+    // only listens while actually hovered sir, per 2026-12-07 audit — this used to run a
+    // page-wide mousemove listener at all times for every Magnetic button on the page, doing
+    // distance math on every mouse move across the whole page even when nowhere near the button
+    if (!isHovered) return;
     const calculateDistance = (e) => {
       if (ref.current) {
         const rect = ref.current.getBoundingClientRect();
@@ -27,7 +31,7 @@ function Magnetic({
         const distanceX = e.clientX - centerX;
         const distanceY = e.clientY - centerY;
         const absoluteDistance = Math.sqrt(distanceX ** 2 + distanceY ** 2);
-        if (isHovered && absoluteDistance <= range) {
+        if (absoluteDistance <= range) {
           const scale = 1 - absoluteDistance / range;
           x.set(distanceX * intensity * scale);
           y.set(distanceY * intensity * scale);
