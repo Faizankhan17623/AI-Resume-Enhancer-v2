@@ -41,6 +41,7 @@ const { startSubscriptionReconcileCron } = require('./utils/SubscriptionReconcil
 const { startCreditReconcileCron } = require('./utils/CreditReconcileCron.js')
 const { startJobExpiryCron } = require('./utils/JobExpiryCron.js')
 const { startTestInviteExpiryCron } = require('./utils/TestInviteExpiryCron.js')
+const { startTestAttemptExpiryCron } = require('./utils/TestAttemptExpiryCron.js')
 const { startTestInviteReminderCron } = require('./utils/TestInviteReminderCron.js')
 const { startPlanExpiryReminderCron } = require('./utils/PlanExpiryReminderCron.js')
 const { startInterviewScheduleExpiryCron } = require('./utils/InterviewScheduleExpiryCron.js')
@@ -57,6 +58,7 @@ const jobs = [
     startCreditReconcileCron,
     startJobExpiryCron,
     startTestInviteExpiryCron,
+    startTestAttemptExpiryCron,
     startTestInviteReminderCron,
     startPlanExpiryReminderCron,
     startInterviewScheduleExpiryCron,
