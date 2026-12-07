@@ -11,7 +11,7 @@ import { Announcement } from '../Apis/PaymentApi.js'
 const { activeannouncement: announcementActiveUrl } = Announcement
 
 const { dashboardstats, aistats, aiUsageByUser: aiUsageByUserUrl, health, auditlogs, creditgrants, traffic, deletions, reconciliation, security, atrisk, referralabuse, search: searchUrl, myactivity } = AdminStats
-const { allusers, userdetail, updaterole, bulkupdaterole, updateplan, banuser, bulkbanusers, bulkresendnudge, adjustcredits, grantcreditsall, deleteuser, updatenote, resendreset } = AdminUsers
+const { allusers, userdetail, updaterole, bulkupdaterole, updateplan, banuser, bulkbanusers, bulkresendnudge, bulkdeleteusers, adjustcredits, grantcreditsall, deleteuser, updatenote, resendreset } = AdminUsers
 const { allpayments, refundpayment } = AdminPayments
 const { createannouncement, allannouncements, toggleannouncement, deleteannouncement } = AdminAnnouncements
 const { getsettings, updatesetting } = AdminSettings
@@ -416,6 +416,9 @@ export const BulkUpdateUserRole = (userIds, role, token, page, search, roleFilte
 
 export const DeleteUser = (userId, token, page, search, roleFilter, onLoadingChange) =>
     userAction("DELETE", `${deleteuser}/${userId}`, null, token, page, search, roleFilter, onLoadingChange)
+
+export const BulkDeleteUsers = (userIds, token, page, search, roleFilter, onLoadingChange) =>
+    userAction("POST", bulkdeleteusers, { userIds }, token, page, search, roleFilter, onLoadingChange)
 
 // manual on-demand trigger of the same win-back nudge the 14-day-inactivity cron already sends
 // automatically sir, per direct request ("bulk-resend welcome emails" — see

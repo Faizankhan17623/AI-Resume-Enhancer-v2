@@ -27,6 +27,7 @@ const {
     bulkUpdateUserRole,
     updateUserPlan,
     deleteUser,
+    bulkDeleteUsers,
     banUser,
     bulkBanUsers,
     bulkSendWinBackEmail,
@@ -122,6 +123,7 @@ route.post('/admin/recruiter-applications/:userId/reject', Auth, isAdmin, adminW
 route.patch('/admin/users/:userId/plan', Auth, isAdmin, adminWriteLimiter, validate({ body: updateUserPlanSchema }), updateUserPlan)
 route.patch('/admin/users/bulk-ban', Auth, isAdmin, adminWriteLimiter, validate({ body: bulkBanSchema }), bulkBanUsers)
 route.post('/admin/users/bulk-resend-nudge', Auth, isAdmin, adminWriteLimiter, validate({ body: bulkUserIdsSchema }), bulkSendWinBackEmail)
+route.post('/admin/users/bulk-delete', Auth, isAdmin, adminWriteLimiter, validate({ body: bulkUserIdsSchema }), bulkDeleteUsers)
 route.patch('/admin/users/:userId/ban', Auth, isAdmin, adminWriteLimiter, validate({ body: banUserSchema }), banUser)
 route.patch('/admin/users/:userId/reject-appeal', Auth, isAdmin, adminWriteLimiter, rejectSupportAppeal)
 route.patch('/admin/users/:userId/permanent-suspend', Auth, isAdmin, adminWriteLimiter, validate({ body: permanentSuspendSchema }), permanentlySuspendSupport)

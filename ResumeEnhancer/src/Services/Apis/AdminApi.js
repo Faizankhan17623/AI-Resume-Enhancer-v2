@@ -27,6 +27,7 @@ export const AdminUsers = {
     banuser: BASE_URL + "/admin/users",           // + /:userId/ban
     bulkbanusers: BASE_URL + "/admin/users/bulk-ban",
     bulkresendnudge: BASE_URL + "/admin/users/bulk-resend-nudge",
+    bulkdeleteusers: BASE_URL + "/admin/users/bulk-delete",
     adjustcredits: BASE_URL + "/admin/users",     // + /:userId/credits
     grantcreditsall: BASE_URL + "/admin/users/grant-credits-all",
     impersonate: BASE_URL + "/admin/users",       // + /:userId/impersonate

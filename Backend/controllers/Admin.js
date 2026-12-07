@@ -916,6 +916,109 @@ exports.deleteUser = async (req, res) => {
     }
 }
 
+// DELETE /admin/users/bulk-delete sir, per direct request — same cascade as the single-user
+// deleteUser above, just looped per row. Can't touch yourself; an Admin row is skipped rather
+// than failing the whole batch, same discipline as bulkBanUsers below.
+exports.bulkDeleteUsers = async (req, res) => {
+    try {
+        const adminId = req?.User.id
+        const { userIds } = req.body
+
+        if (!Array.isArray(userIds) || userIds.length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: 'userIds must be a non-empty array',
+            })
+        }
+
+        if (userIds.length > 200) {
+            return res.status(400).json({
+                success: false,
+                message: 'Cannot act on more than 200 users at once',
+            })
+        }
+
+        const validIds = userIds.filter((id) => mongoose.isValidObjectId(id) && id !== adminId)
+        const users = await User.find({ _id: { $in: validIds } })
+
+        const deleted = []
+        const skipped = []
+        const frontendUrl = process.env.FRONTEND_URL
+            ? process.env.FRONTEND_URL.split(',')[0].trim().replace(/\/+$/, '')
+            : 'http://localhost:5173'
+
+        for (const user of users) {
+            if (user.role === 'Admin') {
+                skipped.push(user.email)
+                continue
+            }
+
+            await User.deleteOne({ _id: user._id })
+
+            // same cascade as the single-user deleteUser above sir — payments stay as the
+            // financial record, everything else owned by this account goes with it
+            await Promise.all([
+                Chat.deleteMany({ user: user._id }),
+                Review.deleteMany({ user: user._id }),
+            ])
+
+            if (user.role === 'Recruiter') {
+                const jobs = await Job.find({ recruiter: user._id }).select('_id title companyName')
+                if (jobs.length > 0) {
+                    const jobIds = jobs.map((j) => j._id)
+                    const applications = await JobApplication.find({ job: { $in: jobIds } }).populate('candidate', 'firstName lastName email')
+
+                    await Promise.all([
+                        Job.deleteMany({ recruiter: user._id }),
+                        JobApplication.deleteMany({ job: { $in: jobIds } }),
+                        JobInvite.deleteMany({ job: { $in: jobIds } }),
+                    ])
+
+                    const jobById = new Map(jobs.map((j) => [String(j._id), j]))
+                    await Promise.allSettled(applications.map((application) => {
+                        if (!application.candidate?.email) return Promise.resolve()
+                        const job = jobById.get(String(application.job))
+                        if (!job) return Promise.resolve()
+                        return mailSender(
+                            application.candidate.email,
+                            'A Job You Applied To Was Withdrawn',
+                            jobWithdrawnTemplate(
+                                application.candidate.firstName,
+                                job.title,
+                                job.companyName,
+                                `${frontendUrl}/Jobs`
+                            )
+                        ).catch((mailError) => {
+                            (req.log || logger).error('job withdrawn mail failed on bulk recruiter delete', { err: mailError, userId: user._id, candidateId: application.candidate._id })
+                        })
+                    }))
+                }
+            } else if (user.role === 'User') {
+                await Promise.all([
+                    JobApplication.deleteMany({ candidate: user._id }),
+                    JobAlert.deleteMany({ user: user._id }),
+                ])
+            }
+
+            logAction(adminId, 'USER_DELETE', user, { bulk: true })
+            deleted.push(user.email)
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: `${deleted.length} account${deleted.length === 1 ? '' : 's'} deleted${skipped.length ? `, ${skipped.length} skipped (admins can't be deleted)` : ''}`,
+            deleted,
+            skipped,
+        })
+    } catch (error) {
+        (req.log || logger).error('bulk delete users failed', { err: error })
+        return res.status(500).json({
+            success: false,
+            message: 'Something went wrong while deleting these accounts',
+        })
+    }
+}
+
 // PATCH /admin/users/bulk-ban — suspend or restore several accounts at once sir,
 // body: { userIds: [...], banned: true/false, reason }. Same rules as the single-user ban:
 // can't touch yourself, can't ban an Admin — those ids are just skipped, not a hard failure,

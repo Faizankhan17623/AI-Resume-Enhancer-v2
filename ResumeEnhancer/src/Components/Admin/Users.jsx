@@ -10,7 +10,7 @@ import Loading from '../extra/Loading'
 import PageTransition from '../extra/PageTransition'
 import Pagination from '../extra/Pagination'
 import { useMinDurationFlag } from '../../Hooks/useMinDurationFlag'
-import { GetUsers, UpdateUserRole, BulkUpdateUserRole, UpdateUserPlan, AdjustCredits, GrantCreditsToAll, BanUser, BulkBanUsers, BulkSendWinBackEmail, DeleteUser, PermanentlySuspendSupport } from '../../Services/operations/Admin'
+import { GetUsers, UpdateUserRole, BulkUpdateUserRole, UpdateUserPlan, AdjustCredits, GrantCreditsToAll, BanUser, BulkBanUsers, BulkSendWinBackEmail, BulkDeleteUsers, DeleteUser, PermanentlySuspendSupport } from '../../Services/operations/Admin'
 import { downloadCsv } from '../../utils/csvExport'
 import { getProviderMeta } from '../../utils/authProvider'
 import UserDetailModal from './UserDetailModal'
@@ -370,6 +370,28 @@ const Users = () => {
     downloadCsv(`users-page-${page}.csv`, rows, USER_CSV_COLUMNS)
   }
 
+  // the most destructive bulk action on this page sir — every job/application/invite/chat/
+  // review the selection owns goes with it (same cascade as the single-row delete above, see
+  // Backend/controllers/Admin.js's bulkDeleteUsers). Typing the exact count is a higher bar than
+  // the single-delete's plain confirm, on purpose, since a bulk click affects N accounts at once.
+  const handleBulkDelete = async () => {
+    const { value, isConfirmed } = await Swal.fire({
+      ...swalDark,
+      title: `Delete ${selected.length} account${selected.length === 1 ? '' : 's'}?`,
+      html: `Their chats, reviews, and (if Recruiter) jobs/applications go too. This cannot be undone. Type <b>${selected.length}</b> to confirm.`,
+      input: 'text',
+      inputPlaceholder: `Type ${selected.length} to confirm`,
+      customClass: { input: 'swal-dark-select' },
+      inputValidator: (value) => value !== String(selected.length) ? `Type ${selected.length} to confirm` : undefined,
+      showCancelButton: true,
+      confirmButtonText: 'Delete forever',
+      confirmButtonColor: '#C1443C',
+    })
+    if (!isConfirmed || value !== String(selected.length)) return
+    dispatch(BulkDeleteUsers(selected, token, page, search, roleFilter, withRowBusy('Deleting accounts...')))
+    setSelected([])
+  }
+
   const handleDelete = (target) => {
     Swal.fire({
       ...swalDark,
@@ -503,6 +525,12 @@ const Users = () => {
               className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-yellow-700/20 text-yellow-25 border border-yellow-700 hover:bg-yellow-700/30 transition-colors duration-200 cursor-pointer"
             >
               Send nudge email
+            </button>
+            <button
+              onClick={handleBulkDelete}
+              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-pink-700/30 text-pink-25 border border-pink-700 hover:bg-pink-700/50 transition-colors duration-200 cursor-pointer"
+            >
+              Delete selected
             </button>
             <button
               onClick={() => setSelected([])}

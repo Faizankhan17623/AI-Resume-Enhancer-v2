@@ -1378,6 +1378,13 @@ const swaggerDocument = {
                 responses: { 200: { description: 'OK' } },
             },
         },
+        '/admin/users/bulk-delete': {
+            post: {
+                tags: ['Admin'], summary: 'Delete several accounts and everything they own in one call (Admin only)',
+                requestBody: { content: { 'application/json': { schema: { type: 'object', properties: { userIds: { type: 'array', items: { type: 'string' } } }, required: ['userIds'] } } } },
+                responses: { 200: { description: 'OK' } },
+            },
+        },
         '/admin/users/{userId}/ban': { patch: { tags: ['Admin'], summary: 'Ban or unban a user (Admin only)', parameters: [{ name: 'userId', in: 'path', required: true, schema: { type: 'string' } }], requestBody: { content: { 'application/json': { schema: { type: 'object', properties: { banned: { type: 'boolean' }, reason: { type: 'string' } }, required: ['banned'] } } } }, responses: { 200: { description: 'OK' } } } },
         '/admin/users/{userId}/reject-appeal': {
             patch: {
