@@ -41,7 +41,7 @@ const createRoadmapSchema = z.object({
 })
 
 const createFollowUpSchema = z.object({
-    title: z.string().trim().min(1, 'A title is required').max(200, 'Title is too long'),
+    title: z.string().trim().min(1, 'A title is required').max(150, 'Title is too long'),
     dueAt: z.coerce.date({ error: 'A valid due date is required' }),
     kind: z.enum(['follow-up', 'interview', 'deadline', 'custom']).optional(),
     application: objectId.optional(),
