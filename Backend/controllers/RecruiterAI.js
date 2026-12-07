@@ -227,7 +227,10 @@ exports.generateCandidateSummary = async (req, res) => {
         let resumeText
         try {
             const { PDFParse } = require('pdf-parse')
-            const response = await fetch(application.resumeUrl)
+            // 15s timeout sir, per 2026-12-07 audit — same convention as JobSearch.js/
+            // LearningResources.js's outbound calls, this one had no timeout at all and could
+            // hang the request indefinitely on a stalled Cloudinary response
+            const response = await fetch(application.resumeUrl, { signal: AbortSignal.timeout(15000) })
             const buffer = Buffer.from(await response.arrayBuffer())
             const parsed = await new PDFParse({ data: buffer }).getText()
             resumeText = parsed?.text || ''

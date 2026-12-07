@@ -618,11 +618,15 @@ exports.logViolation = async (req, res) => {
         }
 
         if (violationType === 'look-away') {
+            // 15s timeout sir, per 2026-12-07 audit — this had no timeout at all (Cloudinary's
+            // own SDK default is 60s), so a stalled Cloudinary response could hang a candidate's
+            // violation report well past anything the proctoring UI expects
             const upload = await cloudinary.uploader.upload(
                 `data:${snapshot.mimetype};base64,${snapshot.data.toString('base64')}`,
                 {
                     folder: 'test-violations',
                     public_id: `${attemptId}-${Date.now()}`,
+                    timeout: 15000,
                 }
             )
             snapshotUrl = upload.secure_url
