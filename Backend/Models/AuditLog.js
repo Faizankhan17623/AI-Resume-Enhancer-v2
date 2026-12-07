@@ -50,6 +50,7 @@ const auditLogSchema = new mongoose.Schema(
                 'SUPPORT_PERMANENTLY_SUSPENDED',
                 'JOB_FORCE_CLOSED',
                 'ADMIN_NOTE_UPDATED',
+                'PAYMENT_REFUND_RECONCILED',
             ],
             index: true,
         },

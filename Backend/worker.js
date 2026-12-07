@@ -39,6 +39,7 @@ const { startFeatureFlagCron } = require('./utils/FeatureFlagCron.js')
 const { startAdminDigestCron } = require('./utils/AdminDigestCron.js')
 const { startSubscriptionReconcileCron } = require('./utils/SubscriptionReconcileCron.js')
 const { startCreditReconcileCron } = require('./utils/CreditReconcileCron.js')
+const { startPaymentRefundReconcileCron } = require('./utils/PaymentRefundReconcileCron.js')
 const { startJobExpiryCron } = require('./utils/JobExpiryCron.js')
 const { startTestInviteExpiryCron } = require('./utils/TestInviteExpiryCron.js')
 const { startTestAttemptExpiryCron } = require('./utils/TestAttemptExpiryCron.js')
@@ -56,6 +57,7 @@ const jobs = [
     startAdminDigestCron,
     startSubscriptionReconcileCron,
     startCreditReconcileCron,
+    startPaymentRefundReconcileCron,
     startJobExpiryCron,
     startTestInviteExpiryCron,
     startTestAttemptExpiryCron,
