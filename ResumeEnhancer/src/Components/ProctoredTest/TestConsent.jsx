@@ -334,9 +334,9 @@ const TestConsent = () => {
           <div className="flex items-start gap-3">
             <FaVideo className="text-yellow-50 mt-1 shrink-0" />
             <p className="text-sm text-richblack-200">
-              This test uses your webcam to check that you're facing the screen. All face-tracking
-              runs in your browser — your video is never sent anywhere. If you look away from the
-              screen, a snapshot is captured and shared with the recruiter as a warning.
+              This test uses your webcam to check that you're facing the screen. Face-tracking
+              runs in your browser. If you look away from the screen, a snapshot from your camera
+              is captured and shared with the recruiter as a warning.
             </p>
           </div>
           <div className="flex items-start gap-3">

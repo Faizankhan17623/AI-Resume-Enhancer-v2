@@ -292,6 +292,19 @@ const ProctoredTestRunner = () => {
         }
     }, [modelReady, reportTabSwitch])
 
+    // warns on an accidental tab close/refresh sir — without this, closing the tab mid-test left
+    // the attempt silently stuck "in-progress" until the hourly expiry cron swept it, with zero
+    // warning to the candidate first
+    useEffect(() => {
+        if (!modelReady) return
+        const onBeforeUnload = (e) => {
+            e.preventDefault()
+            e.returnValue = ''
+        }
+        window.addEventListener('beforeunload', onBeforeUnload)
+        return () => window.removeEventListener('beforeunload', onBeforeUnload)
+    }, [modelReady])
+
     // the detection loop sir — draws the video frame + landmark dots onto the visible canvas
     // (so the candidate sees their REAL face being tracked, not an abstract render), and checks
     // yaw against the threshold to decide if a sustained look-away should fire a violation.
