@@ -2,6 +2,7 @@ import { cn } from "../../utils/cn.js";
 import { useMotionValue, animate, motion } from "motion/react";
 import { useState, useEffect } from "react";
 import useMeasure from "react-use-measure";
+import { prefersReducedMotion } from "../../utils/gsap.js";
 function InfiniteSlider({
   children,
   gap = 16,
@@ -17,7 +18,11 @@ function InfiniteSlider({
   const translation = useMotionValue(0);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [key, setKey] = useState(0);
+  // reduced-motion sir, per 2026-12-07 audit — this scrolls forever by design (repeat:
+  // Infinity), exactly the kind of motion prefers-reduced-motion exists to suppress
+  const reduce = prefersReducedMotion();
   useEffect(() => {
+    if (reduce) return;
     let controls;
     const size = direction === "horizontal" ? width : height;
     const contentSize = size + gap;
@@ -58,7 +63,8 @@ function InfiniteSlider({
     gap,
     isTransitioning,
     direction,
-    reverse
+    reverse,
+    reduce
   ]);
   const hoverProps = speedOnHover ? {
     onHoverStart: () => {
