@@ -188,8 +188,10 @@ const RecruiterPricing = () => {
                     )}
                   </div>
                   {/* GST breakdown deliberately NOT shown here sir, per direct request — the
-                      pricing page shows only the final amount; the base+GST split appears on
-                      the actual checkout/payment page (RecruiterPlanCheckout.jsx) instead. */}
+                      pricing page shows only the final amount. Corrected 2026-12-07: the GST
+                      line-item was also removed from the checkout page itself on 2026-11-07
+                      (see RecruiterPlanCheckout.jsx's own comment), so it's final-amount-only
+                      everywhere on the Recruiter side now, same as this page. */}
                   {!isFree && (
                     <p className="mt-1 text-[11px] text-richblack-400">
                       {cycle === 'yearly' ? 'Billed once a year' : 'Billed monthly'}
