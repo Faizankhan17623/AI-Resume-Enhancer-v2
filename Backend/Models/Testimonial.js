@@ -58,4 +58,11 @@ testimonialSchema.index(
     { unique: true, partialFilterExpression: { activeSubmission: true } }
 )
 
+// a genuinely distinct compound index sir, per 2026-12-07 audit — a second plain {user:1} index
+// would collide with the partial unique one above (same key spec triggers Mongoose's
+// "duplicate schema index" warning and silently drops one of the two). This instead serves the
+// common {user, status:{$in:[...]}} check in createTestimonial AND the {user}-sorted-by-createdAt
+// lookup in getMyTestimonial, both of which previously full-scanned the collection.
+testimonialSchema.index({ user: 1, createdAt: -1 })
+
 module.exports = mongoose.model('Testimonial', testimonialSchema)
