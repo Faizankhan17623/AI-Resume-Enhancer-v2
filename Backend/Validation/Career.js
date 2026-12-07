@@ -30,8 +30,12 @@ const smartMatchSchema = z.object({
 
 // jdText sir, per 2026-11-16 audit — this hand-rolled the identical rule Shared.js's jdText()
 // already centralizes
+//
+// targetRole capped at 150 sir, per 2026-12-07 audit — must match Models/CareerPlan.js's own
+// maxlength exactly, same "accepted here, rejected by the DB after already spending the AI call"
+// bug class Models/CareerPlan.js's own sourceText comment documents being bitten by once already.
 const createRoadmapSchema = z.object({
-    targetRole: z.string().trim().max(200, 'Target role is too long').optional(),
+    targetRole: z.string().trim().max(150, 'Target role is too long').optional(),
     jobText: jdText('A target job description'),
     targetJob: objectId.optional(),
 })
