@@ -65,13 +65,17 @@ const runRejectionDiagnosis = async ({ userId, reviewDoc }) => {
 
     const model = getModelForPlan(spend.plan)
 
-    const callGroq = async () => {
+    // temperature 0 on the first attempt sir, 0.4 on the retry — a json_validate_failed retry at
+    // temperature 0 reliably repeats the exact same malformed output (confirmed live in
+    // reviewService.js, 2026-12-08), so the retry needs a different temperature to actually have
+    // a chance of succeeding
+    const callGroq = async (temperature) => {
         const t0 = Date.now()
         try {
             const result = await grok().chat.completions.create({
                 messages,
                 model,
-                temperature: 0,
+                temperature,
                 response_format: { type: 'json_object' },
             })
             logAi({ user: userId, type: 'rejection-diagnosis', plan: spend.plan, model, usage: result.usage, latencyMs: Date.now() - t0, success: true })
@@ -84,7 +88,7 @@ const runRejectionDiagnosis = async ({ userId, reviewDoc }) => {
 
     let completion
     try {
-        completion = await callGroq()
+        completion = await callGroq(0)
     } catch (aiErr) {
         if (!isJsonValidationFailure(aiErr)) {
             await refundCredit(userId)
@@ -92,7 +96,7 @@ const runRejectionDiagnosis = async ({ userId, reviewDoc }) => {
             throw aiErr
         }
         try {
-            completion = await callGroq() // one retry only sir, same as reviewService.js
+            completion = await callGroq(0.4) // one retry only sir, same as reviewService.js
         } catch (retryErr) {
             await refundCredit(userId)
             await resolveSpend()

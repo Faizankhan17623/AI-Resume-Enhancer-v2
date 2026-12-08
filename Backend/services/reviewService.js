@@ -138,13 +138,19 @@ const runReview = async ({ userId, resumeText, jd, formattingCheck = null }) => 
 
     const model = getModelForPlan(spend.plan)
 
-    const callGroq = async () => {
+    // temperature sir — 0 on the first attempt (deterministic, consistent scoring). The retry
+    // below only fires on a json_validate_failed, and at temperature 0 the model reliably
+    // produces the exact same malformed output for the exact same input (confirmed live,
+    // 2026-12-08: both the original call and its retry failed identically within the same
+    // minute) — so the retry used 0.4 instead, enough to actually get a different generation
+    // without materially changing the review itself.
+    const callGroq = async (temperature) => {
         const t0 = Date.now()
         try {
             const result = await grok().chat.completions.create({
                 messages,
                 model,
-                temperature: 0,
+                temperature,
                 response_format: { type: 'json_object' },
             })
             logAi({ user: userId, type: 'review', plan: spend.plan, model, usage: result.usage, latencyMs: Date.now() - t0, success: true })
@@ -157,7 +163,7 @@ const runReview = async ({ userId, resumeText, jd, formattingCheck = null }) => 
 
     let completion
     try {
-        completion = await callGroq()
+        completion = await callGroq(0)
     } catch (aiErr) {
         // the user paid a credit and got NOTHING sir — hand it back before surfacing the failure,
         // otherwise every upstream outage quietly bills users for reviews they never received
@@ -167,7 +173,7 @@ const runReview = async ({ userId, resumeText, jd, formattingCheck = null }) => 
             throw aiErr
         }
         try {
-            completion = await callGroq() // one retry only sir
+            completion = await callGroq(0.4) // one retry only sir, different temperature so it isn't a guaranteed repeat
         } catch (retryErr) {
             await refundCredit(userId)
             await resolveSpend()

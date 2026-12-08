@@ -63,13 +63,17 @@ const runFitScore = async ({ recruiterId, jobDescription, resumeText }) => {
         { role: 'user', content: buildFitScorePrompt(jobDescription, resumeText) },
     ]
 
-    const callGroq = async () => {
+    // temperature 0 on the first attempt sir, 0.4 on the retry — a json_validate_failed retry at
+    // temperature 0 reliably repeats the exact same malformed output (confirmed live in
+    // reviewService.js, 2026-12-08), so the retry needs a different temperature to actually have
+    // a chance of succeeding
+    const callGroq = async (temperature) => {
         const t0 = Date.now()
         try {
             const result = await grok().chat.completions.create({
                 messages,
                 model: AI_MODEL,
-                temperature: 0,
+                temperature,
                 response_format: { type: 'json_object' },
             })
             logAi({ user: recruiterId, type: 'fit-score', plan: spend.plan, model: AI_MODEL, usage: result.usage, latencyMs: Date.now() - t0, success: true })
@@ -82,7 +86,7 @@ const runFitScore = async ({ recruiterId, jobDescription, resumeText }) => {
 
     let completion
     try {
-        completion = await callGroq()
+        completion = await callGroq(0)
     } catch (aiErr) {
         if (!isJsonValidationFailure(aiErr)) {
             await refundAiScore(recruiterId)
@@ -91,7 +95,7 @@ const runFitScore = async ({ recruiterId, jobDescription, resumeText }) => {
             return { ok: false, reason: 'Scoring is temporarily unavailable' }
         }
         try {
-            completion = await callGroq() // one retry only sir, same as reviewService.js
+            completion = await callGroq(0.4) // one retry only sir, same as reviewService.js
         } catch (retryErr) {
             await refundAiScore(recruiterId)
             await resolveSpend()
