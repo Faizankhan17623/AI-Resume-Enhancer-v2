@@ -17,7 +17,7 @@ const { createannouncement, allannouncements, toggleannouncement, deleteannounce
 const { getsettings, updatesetting } = AdminSettings
 const { alltestimonials, moderatetestimonial, deletetestimonial } = AdminTestimonials
 const { allreports, updatereport, deletereport } = AdminReports
-const { list: recruiterApplicationsUrl, approve: approveRecruiterUrl, reject: rejectRecruiterUrl } = AdminRecruiterApplications
+const { list: recruiterApplicationsUrl, exportApplications: exportRecruiterApplicationsUrl, approve: approveRecruiterUrl, reject: rejectRecruiterUrl } = AdminRecruiterApplications
 const { get: recruiterDataHealthUrl, forceExpireJob: forceExpireJobUrl } = AdminRecruiterDataHealth
 
 // ---------- overview sir ----------
@@ -953,6 +953,21 @@ export function GetRecruiterApplications(token, status = "pending") {
         } finally {
             dispatch(setLoading(false))
         }
+    }
+}
+
+export async function FetchRecruiterApplicationsForExport(token, startDate, endDate) {
+    try {
+        const params = startDate && endDate ? { startDate, endDate } : undefined
+        const response = await apiConnector("GET", exportRecruiterApplicationsUrl, null, {
+            Authorization: `Bearer ${token}`
+        }, params)
+
+        if (!response.data.success) throw new Error(response.data.message || "Could not export recruiter applications")
+        return response.data
+    } catch (error) {
+        logApiError("Error exporting recruiter applications", error)
+        throw error
     }
 }
 

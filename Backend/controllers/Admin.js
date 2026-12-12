@@ -570,6 +570,37 @@ exports.getRecruiterApplications = async (req, res) => {
     }
 }
 
+// GET /admin/recruiter-applications/export — complete Admin-only CSV data source.
+exports.exportRecruiterApplications = async (req, res) => {
+    try {
+        const { startDate, endDate } = req.validatedQuery || {}
+        const query = { 'recruiterApplication.status': { $in: ['pending', 'approved', 'rejected'] } }
+
+        if (startDate && endDate) {
+            const start = new Date(`${startDate}T00:00:00.000Z`)
+            const endExclusive = new Date(Date.parse(`${endDate}T00:00:00.000Z`) + 24 * 60 * 60 * 1000)
+            query.$or = [
+                { 'recruiterApplication.submittedAt': { $gte: start, $lt: endExclusive } },
+                {
+                    'recruiterApplication.submittedAt': { $exists: false },
+                    createdAt: { $gte: start, $lt: endExclusive },
+                },
+            ]
+        }
+
+        const applicants = await User.find(query)
+            .select('firstName lastName email role recruiterApplication createdAt')
+            .sort({ 'recruiterApplication.submittedAt': -1, createdAt: -1 })
+            .lean()
+
+        const legacyCount = applicants.filter((applicant) => !applicant.recruiterApplication?.submittedAt).length
+        return res.status(200).json({ success: true, applicants, legacyCount })
+    } catch (error) {
+        (req.log || logger).error('export recruiter applications failed', { err: error })
+        return res.status(500).json({ success: false, message: 'Something went wrong while exporting recruiter applications' })
+    }
+}
+
 // POST /admin/recruiter-applications/:userId/approve sir — two paths land here:
 //   1. post-hoc (/For-Recruiters): a 'User' applied, this flips role to 'Recruiter' for the
 //      first time — same role-flip as updateUserRole above, triggered by approval instead of

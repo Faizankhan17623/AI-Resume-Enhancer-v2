@@ -1340,6 +1340,21 @@ const swaggerDocument = {
             },
         },
         '/admin/recruiter-applications': { get: { tags: ['Admin'], summary: 'Recruiter self-signup approval queue, pending first (Admin only)', responses: { 200: { description: 'OK' } } } },
+        '/admin/recruiter-applications/export': {
+            get: {
+                tags: ['Admin'],
+                summary: 'Export recruiter applications (Admin only)',
+                description: 'Returns all application statuses. Supply both dates to filter inclusively; the range may span at most 28 calendar days.',
+                parameters: [
+                    { name: 'startDate', in: 'query', required: false, schema: { type: 'string', format: 'date' } },
+                    { name: 'endDate', in: 'query', required: false, schema: { type: 'string', format: 'date' } },
+                ],
+                responses: {
+                    200: { description: 'Applications ready for CSV export' },
+                    400: { description: 'Invalid or overlong date range' },
+                },
+            },
+        },
         '/admin/recruiter-data-health': { get: { tags: ['Admin'], summary: 'Data-quality checks across recruiter accounts/jobs (Admin only)', responses: { 200: { description: 'OK' } } } },
         '/admin/jobs/{jobId}/force-expire': {
             post: {

@@ -375,6 +375,7 @@ const UserCreation = new mongoose.Schema(
         recruiterApplication: {
             companyName: { type: String, trim: true, maxlength: 150 },
             companyWebsite: { type: String, trim: true, maxlength: 300 },
+            submittedAt: { type: Date },
             // total headcount sir, a coarse bucket rather than an exact number — good enough
             // for the Admin's manual company-legitimacy judgment call, no need for precision
             companySize: { type: String, enum: ['1-10', '11-50', '51-200', '201-500', '501-1000', '1000+'] },

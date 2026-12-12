@@ -67,6 +67,7 @@ export const Testimonials = {
 
 export const AdminRecruiterApplications = {
     list: BASE_URL + "/admin/recruiter-applications",
+    exportApplications: BASE_URL + "/admin/recruiter-applications/export",
     approve: BASE_URL + "/admin/recruiter-applications",   // + /:userId/approve
     reject: BASE_URL + "/admin/recruiter-applications"     // + /:userId/reject
 }

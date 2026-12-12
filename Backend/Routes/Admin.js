@@ -15,6 +15,7 @@ const {
     grantCreditsToAllSchema,
     updateUserPlanSchema,
     rejectRecruiterApplicationSchema,
+    recruiterApplicationsExportQuerySchema,
     refundPaymentSchema,
     createAnnouncementSchema,
     updateAnnouncementSchema,
@@ -40,6 +41,7 @@ const {
     getUserChats,
     getChatDetail,
     getRecruiterApplications,
+    exportRecruiterApplications,
     approveRecruiterApplication,
     rejectRecruiterApplication,
     getRecruiterDataHealth,
@@ -116,6 +118,7 @@ route.post('/admin/users/:userId/resend-reset', Auth, isSupport, adminWriteLimit
 // recruiter self-signup approval queue sir — Admin-only, NOT isSupport: promoting someone to
 // Recruiter is the same class of judgment call as any other role change above
 route.get('/admin/recruiter-applications', Auth, isAdmin, adminReadLimiter, getRecruiterApplications)
+route.get('/admin/recruiter-applications/export', Auth, isAdmin, adminReadLimiter, validate({ query: recruiterApplicationsExportQuerySchema }), exportRecruiterApplications)
 route.get('/admin/recruiter-data-health', Auth, isAdmin, adminReadLimiter, getRecruiterDataHealth)
 route.post('/admin/jobs/:jobId/force-expire', Auth, isAdmin, adminWriteLimiter, forceExpireJob)
 route.post('/admin/recruiter-applications/:userId/approve', Auth, isAdmin, adminWriteLimiter, approveRecruiterApplication)

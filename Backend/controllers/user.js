@@ -146,6 +146,7 @@ exports.createUser = async (req, res) => {
                     location,
                     hiringNeeds,
                     status: 'pending',
+                    submittedAt: new Date(),
                 },
             } : {}),
         })
@@ -1594,6 +1595,7 @@ exports.applyForRecruiter = async (req, res) => {
             location,
             hiringNeeds,
             status: 'pending',
+            submittedAt: new Date(),
             reviewedBy: undefined,
             reviewedAt: undefined,
             rejectionReason: undefined,
