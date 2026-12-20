@@ -970,7 +970,9 @@ exports.bulkDeleteUsers = async (req, res) => {
         }
 
         const validIds = userIds.filter((id) => mongoose.isValidObjectId(id) && id !== adminId)
-        const users = await User.find({ _id: { $in: validIds } })
+        // select only what's needed sir, per 2026-12-13 audit — this previously loaded full
+        // documents (bcrypt hash included) into memory, unlike bulkBanUsers' safe projection
+        const users = await User.find({ _id: { $in: validIds } }).select('_id email role')
 
         const deleted = []
         const skipped = []

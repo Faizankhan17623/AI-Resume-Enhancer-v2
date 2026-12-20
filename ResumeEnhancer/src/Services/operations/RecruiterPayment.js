@@ -128,7 +128,9 @@ export function GetRecruiterPaymentHistory(token) {
             return response.data.payments
         } catch (error) {
             logApiError("Error fetching the recruiter payment history", error)
-            return []
+            // null (not []) sir, per 2026-12-13 audit — matches GetAllRecruiterPlans' own
+            // 2026-11-27 convention above: null means "fetch failed", [] means genuinely empty
+            return null
         }
     }
 }

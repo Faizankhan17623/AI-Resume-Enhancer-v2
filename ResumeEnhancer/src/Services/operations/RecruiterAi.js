@@ -5,8 +5,6 @@ import { RecruiterAiData } from '../Apis/RecruiterAiApi.js'
 
 const { jobDescription, interviewQuestions, candidateSummary } = RecruiterAiData
 
-const isUpgradeError = (error) => error?.response?.data?.code === 'UPGRADE_AVAILABLE' || error?.response?.data?.code === 'LIMIT_RENEWS'
-
 // three Pro/ProMax AI upsells sir — each returns null on failure so the caller can just check
 // truthiness, same shape as other one-shot AI operations in this app (e.g. GetReferralStats)
 
@@ -78,5 +76,3 @@ export function GenerateCandidateSummary(applicationId, token, onLoadingChange) 
         }
     }
 }
-
-export { isUpgradeError }

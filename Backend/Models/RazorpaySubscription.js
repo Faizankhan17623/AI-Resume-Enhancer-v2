@@ -9,13 +9,9 @@ const mongoose = require('mongoose')
 // it renews (SubType/SubscriptionExpires vs recruiterPlan/recruiterPlanExpires) differs, and that
 // stays in the activation code, not the schema.
 //
-// NOT wired into any controller/route yet sir — this is schema-only scaffolding. Per 2026-11-27
-// planning, going further (creating Razorpay Plan objects, wiring checkout to
-// subscriptions.create, handling the recurring webhooks) is blocked on confirming Razorpay
-// Subscriptions is actually activated on the account (the Plan-object creation call 401'd;
-// never confirmed activated or not since). Do not build the activation/webhook code until that's
-// confirmed — a schema with nothing writing to it is harmless; API calls against an unactivated
-// feature are not.
+// LIVE sir, as of the Razorpay Subscriptions auto-renew feature — see controllers/Subscription.js
+// for creation, activation, cancellation, and the recurring webhook handling. (Previously this
+// comment said "not wired in yet, schema-only scaffolding" — that's stale; corrected 2026-12-13.)
 const razorpaySubscriptionSchema = new mongoose.Schema(
     {
         user: {
