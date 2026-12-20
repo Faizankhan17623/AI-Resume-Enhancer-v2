@@ -96,10 +96,12 @@ exports.getPayments = async (req, res) => {
     }
 }
 
-// POST /admin/payments/:paymentId/refund sir — a real Razorpay refund, not the goodwill
-// downgrade-to-Basic workaround updateUserPlan gets used for today. Only ever refunds a 'paid'
-// Payment row (has a real paymentId to refund against); amount is OPTIONAL — omit it for a full
-// refund, or pass a smaller paise amount for a partial one, same as Razorpay's own API.
+// POST /admin/payments/:paymentId/refund sir — a real Razorpay refund. On a FULL refund this
+// also downgrades the user to Basic (see below); a partial refund leaves the plan untouched.
+// updateUserPlan is still the separate tool for a goodwill downgrade with no real refund.
+// Only ever refunds a 'paid' Payment row (has a real paymentId to refund against); amount is
+// OPTIONAL — omit it for a full refund, or pass a smaller paise amount for a partial one, same
+// as Razorpay's own API.
 exports.refundPayment = async (req, res) => {
     try {
         const adminId = req?.User.id
@@ -173,16 +175,30 @@ exports.refundPayment = async (req, res) => {
         payment.refundReason = reason || ''
         await payment.save()
 
+        // full refund -> same Basic downgrade updateUserPlan does sir, per 2026-12-13 audit —
+        // previously this was a separate manual step an admin had to remember on another screen,
+        // so a refunded customer kept paid-tier access/credits for the rest of the window. A
+        // partial refund leaves the plan alone since the customer still paid for some of it.
+        const isFullRefund = refund.amount >= payment.amount
+        if (isFullRefund) {
+            await User.updateOne(
+                { _id: payment.user._id },
+                { $set: { Subscription: false, SubType: 'Basic', SubscriptionExpires: null } }
+            )
+        }
+
         logAction(adminId, 'PAYMENT_REFUNDED', payment.user, {
             paymentId: payment._id,
             razorpayRefundId: refund.id,
             amountRupees: Math.round(refund.amount / 100),
             reason: reason || '',
+            planDowngraded: isFullRefund,
         })
 
         return res.status(200).json({
             success: true,
-            message: `Refunded ₹${Math.round(refund.amount / 100)} to ${payment.user.email}`,
+            message: `Refunded ₹${Math.round(refund.amount / 100)} to ${payment.user.email}`
+                + (isFullRefund ? ' and downgraded their plan to Basic' : ''),
             payment,
         })
     } catch (error) {

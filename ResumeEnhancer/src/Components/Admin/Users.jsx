@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'motion/react'
 import Swal from 'sweetalert2'
 import { FaSearch, FaTrash, FaBan, FaUndo, FaCoins, FaWrench, FaFileDownload, FaGift, FaSkullCrossbones } from 'react-icons/fa'
 import AdminLayout from './AdminLayout'
+import { swalDark } from '../../utils/accountShared'
 import Loading from '../extra/Loading'
 import PageTransition from '../extra/PageTransition'
 import Pagination from '../extra/Pagination'
@@ -26,8 +27,6 @@ const USER_CSV_COLUMNS = [
   { key: 'status', label: 'Status' },
   { key: 'joined', label: 'Joined' },
 ]
-
-const swalDark = { background: '#1F1C16', color: '#F3EFE6', confirmButtonColor: '#2F6F5E', cancelButtonColor: '#3A3428' }
 
 // common ban reasons sir, per direct request — a quick pick instead of retyping the same
 // explanation every time. SweetAlert2's <select> input returns the OBJECT KEY on selection, not
@@ -265,6 +264,16 @@ const Users = () => {
 
   const handleBan = async (target) => {
     if (target.isBanned) {
+      // confirm before restoring sir, per 2026-12-13 audit — every sibling action on this page
+      // (bulk restore, suspend, delete) already confirms first; this one didn't, so a misclick
+      // on a densely packed action row instantly un-banned a fraud/abuse account with no undo
+      const { isConfirmed } = await Swal.fire({
+        ...swalDark,
+        title: `Restore ${target.email}?`,
+        showCancelButton: true,
+        confirmButtonText: 'Restore',
+      })
+      if (!isConfirmed) return
       dispatch(BanUser(target._id, false, '', token, page, search, roleFilter, withRowBusy('Restoring the account...')))
       return
     }

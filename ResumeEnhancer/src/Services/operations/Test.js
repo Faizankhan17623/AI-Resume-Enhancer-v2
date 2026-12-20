@@ -3,7 +3,6 @@ import { apiConnector } from '../apiConnector.js'
 import { logApiError } from '../logApiError.js'
 import { TestData } from '../Apis/TestApi.js'
 import {
-    setMyTests,
     setCurrentTest,
     setTestAttempts,
     setCurrentAttemptDetail,
@@ -13,13 +12,14 @@ import {
 import {
     setTestAndAttempt,
     setPreviewTest,
+    setAnswers,
     setViolationState,
     setAttemptError,
     setLoading as setAttemptLoading,
 } from '../../Slices/testAttemptSlice.js'
 
 const {
-    createTest, listMyTests, getTest, updateTest, publishTest, getTestAttempts, getAttemptDetail,
+    createTest, updateTest, publishTest, getTestAttempts, getAttemptDetail,
     previewTest, startAttempt, submitAnswers, logViolation,
 } = TestData
 
@@ -48,50 +48,6 @@ export function CreateTest(testPayload, token, navigate, onLoadingChange) {
             toast.error(error?.response?.data?.message || "Could not create the test")
         } finally {
             onLoadingChange?.(false)
-        }
-    }
-}
-
-export function GetMyTests(token) {
-    return async (dispatch) => {
-        dispatch(setRecruiterLoading(true))
-        try {
-            const response = await apiConnector("GET", listMyTests, null, {
-                Authorization: `Bearer ${token}`
-            })
-
-            if (!response.data.success) {
-                throw new Error(response.data.message)
-            }
-
-            dispatch(setMyTests(response.data.tests))
-        } catch (error) {
-            logApiError("Error fetching your tests", error)
-            toast.error(error?.response?.data?.message || "Could not load your tests")
-        } finally {
-            dispatch(setRecruiterLoading(false))
-        }
-    }
-}
-
-export function GetTest(testId, token) {
-    return async (dispatch) => {
-        dispatch(setRecruiterLoading(true))
-        try {
-            const response = await apiConnector("GET", `${getTest}/${testId}`, null, {
-                Authorization: `Bearer ${token}`
-            })
-
-            if (!response.data.success) {
-                throw new Error(response.data.message)
-            }
-
-            dispatch(setCurrentTest(response.data.test))
-        } catch (error) {
-            logApiError("Error fetching the test", error)
-            toast.error(error?.response?.data?.message || "Could not load the test")
-        } finally {
-            dispatch(setRecruiterLoading(false))
         }
     }
 }
@@ -246,6 +202,10 @@ export function StartAttempt(inviteCode, token, navigate) {
             }
 
             dispatch(setTestAndAttempt({ test: response.data.test, attempt: response.data.attempt }))
+            // hydrates the answers map on resume sir, per 2026-12-13 audit fix — otherwise a
+            // refresh/crash mid-test always restarted from a blank answers object even though
+            // the server had whatever was last autosaved
+            if (response.data.savedAnswers) dispatch(setAnswers(response.data.savedAnswers))
         } catch (error) {
             logApiError("Error starting the test", error)
             dispatch(setAttemptError({
@@ -254,6 +214,23 @@ export function StartAttempt(inviteCode, token, navigate) {
             }))
         } finally {
             dispatch(setAttemptLoading(false))
+        }
+    }
+}
+
+// answersMap sir — same { [questionId]: answer } shape as SubmitTestAnswers below, called on a
+// debounce from ProctoredTestRunner as the candidate types. Deliberately no toast/loading state
+// on success or failure, same reasoning as LogViolation below — this runs silently in the
+// background and shouldn't interrupt the candidate either way.
+export function SaveTestAnswers(attemptId, answersMap, token) {
+    return async () => {
+        try {
+            const answers = Object.entries(answersMap).map(([questionId, answer]) => ({ questionId, answer }))
+            await apiConnector("PUT", `${submitAnswers}/${attemptId}/answers`, { answers }, {
+                Authorization: `Bearer ${token}`
+            })
+        } catch (error) {
+            logApiError("Error autosaving answers", error)
         }
     }
 }

@@ -6,6 +6,7 @@ const Resume = require('../Models/Resume')
 const MockInterview = require('../Models/MockInterview')
 const mailSender = require('./Nodemailer')
 const { notify } = require('./NotificationLog')
+const { escapeHtml } = require('./escapeHtml')
 
 // day-window helper sir — returns [startOfDay, endOfDay] N days ago, in UTC, so the query
 // catches exactly "N days ago" regardless of what time the cron actually runs
@@ -18,23 +19,27 @@ const dayWindow = (daysAgo) => {
     return { start, end }
 }
 
+// name/label/topIssue are user-controlled (firstName, resume nickname, formatting-check text)
+// sir, per 2026-12-13 audit — escaped here the same way Templates/ReferralSuccess.js already
+// does, since these builders live in utils/ and were missed by that earlier sweep
+
 const streakBreakEmailHtml = (name, streak) => `
     <div style="font-family: sans-serif;">
-        <h2>Don't lose your ${streak}-day streak, ${name}!</h2>
+        <h2>Don't lose your ${streak}-day streak, ${escapeHtml(name)}!</h2>
         <p>You haven't used AI Resume Enhancer today. Do one quick review to keep your streak alive.</p>
     </div>
 `
 
 const winBackEmailHtml = (name) => `
     <div style="font-family: sans-serif;">
-        <h2>We miss you, ${name}!</h2>
+        <h2>We miss you, ${escapeHtml(name)}!</h2>
         <p>It's been a couple weeks since your last resume review. Come back and see how your score has room to grow.</p>
     </div>
 `
 
 const digestEmailHtml = (name, { count, bestScore, latestScore, improvement }) => `
     <div style="font-family: sans-serif;">
-        <h2>Your week on AI Resume Enhancer, ${name}</h2>
+        <h2>Your week on AI Resume Enhancer, ${escapeHtml(name)}</h2>
         <p>Here's how your resume did this week:</p>
         <ul>
             <li><strong>${count}</strong> review${count === 1 ? '' : 's'} run</li>
@@ -48,18 +53,18 @@ const digestEmailHtml = (name, { count, bestScore, latestScore, improvement }) =
 
 const interviewPrepEmailHtml = (name, streak) => `
     <div style="font-family: sans-serif;">
-        <h2>Keep your interview skills sharp, ${name}</h2>
+        <h2>Keep your interview skills sharp, ${escapeHtml(name)}</h2>
         <p>You're on a ${streak}-day streak — nice work. It's been a week since your last mock interview session, though. A quick practice round keeps your answers ready for the real thing.</p>
     </div>
 `
 
 const healthCheckEmailHtml = (name, { label, score, topIssue }) => `
     <div style="font-family: sans-serif;">
-        <h2>Monthly resume health check, ${name}</h2>
-        <p>Here's how <strong>${label}</strong> is doing on ATS formatting:</p>
+        <h2>Monthly resume health check, ${escapeHtml(name)}</h2>
+        <p>Here's how <strong>${escapeHtml(label)}</strong> is doing on ATS formatting:</p>
         <p style="font-size:28px;font-weight:bold;margin:12px 0;">${score}/100</p>
         ${topIssue
-            ? `<p><strong>Top thing to fix:</strong> ${topIssue}</p>`
+            ? `<p><strong>Top thing to fix:</strong> ${escapeHtml(topIssue)}</p>`
             : `<p>No formatting issues detected — nice work.</p>`
         }
         <p>Log in any time to re-scan or run a fresh ATS review against a new job description.</p>
@@ -278,4 +283,9 @@ module.exports = {
     // trigger of this exact same content for an admin-picked subset, rather than duplicating
     // the HTML string in a second file
     winBackEmailHtml,
+    // exported for testing the 2026-12-13 escaping fix sir — these 4 were previously private
+    streakBreakEmailHtml,
+    digestEmailHtml,
+    interviewPrepEmailHtml,
+    healthCheckEmailHtml,
 }

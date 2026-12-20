@@ -22,6 +22,7 @@ const {
     previewTest,
     speedProbe,
     startAttempt,
+    saveAnswers,
     submitAnswers,
     logViolation,
 } = require('../controllers/Test.js')
@@ -60,6 +61,9 @@ route.get('/test-attempts/speed-probe', Auth, isUser, speedProbeLimiter, speedPr
 route.get('/test-attempts/preview/:inviteCode', Auth, isUser, validate({ params: inviteCodeParamSchema }), previewTest)
 route.get('/test-attempts/:attemptId', Auth, isRecruiter, isApprovedRecruiter, validate({ params: attemptIdParamSchema }), getAttemptDetail)
 route.post('/test-attempts/start/:inviteCode', Auth, isUser, authedWriteLimiter, validate({ params: inviteCodeParamSchema }), startAttempt)
+// PUT = autosave (debounced, in-progress only) sir, per 2026-12-13 audit must-fix — POST same
+// path stays the final completion submit, same {answers} body shape so both share one schema
+route.put('/test-attempts/:attemptId/answers', Auth, isUser, authedWriteLimiter, validate({ params: attemptIdParamSchema, body: submitAnswersSchema }), saveAnswers)
 route.post('/test-attempts/:attemptId/answers', Auth, isUser, authedWriteLimiter, validate({ params: attemptIdParamSchema, body: submitAnswersSchema }), submitAnswers)
 // multipart upload (snapshot image) sir — no JSON body schema to validate, controller checks the file itself
 route.post('/test-attempts/:attemptId/violations', Auth, isUser, violationLimiter, validate({ params: attemptIdParamSchema }), logViolation)

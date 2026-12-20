@@ -6,14 +6,13 @@ import Swal from 'sweetalert2'
 import { FaCheck, FaTimes, FaUserTie, FaGlobe, FaFileDownload } from 'react-icons/fa'
 import toast from 'react-hot-toast'
 import AdminLayout from './AdminLayout'
+import { swalDark } from '../../utils/accountShared'
 import PageTransition from '../extra/PageTransition'
 import Loading from '../extra/Loading'
 import { useMinDurationFlag } from '../../Hooks/useMinDurationFlag'
 import { fadeUp, staggerContainer } from '../../utils/motion'
 import { GetRecruiterApplications, ApproveRecruiterApplication, RejectRecruiterApplication, FetchRecruiterApplicationsForExport } from '../../Services/operations/Admin'
 import { downloadCsv } from '../../utils/csvExport'
-
-const swalDark = { background: '#1F1C16', color: '#F3EFE6', confirmButtonColor: '#2F6F5E', cancelButtonColor: '#3A3428' }
 
 const STATUS_FILTERS = [
   { label: 'Pending', value: 'pending' },

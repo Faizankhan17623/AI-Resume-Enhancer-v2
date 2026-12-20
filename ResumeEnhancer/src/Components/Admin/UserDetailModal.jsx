@@ -6,9 +6,8 @@ import { FaTimes } from 'react-icons/fa'
 import { modalBackdrop } from '../../utils/motion'
 import { GetUserDetail, RejectSupportAppeal, UpdateUserAdminNote, ResendPasswordReset } from '../../Services/operations/Admin'
 import { getProviderMeta } from '../../utils/authProvider'
+import { swalDark } from '../../utils/accountShared'
 import Loading from '../extra/Loading'
-
-const swalDark = { background: '#1F1C16', color: '#F3EFE6', confirmButtonColor: '#2F6F5E', cancelButtonColor: '#3A3428' }
 
 // lightweight read-only drawer sir — surfaces the /admin/users/:userId endpoint that already
 // existed on the backend (profile + review/chat counts + recent reviews/payments) but had

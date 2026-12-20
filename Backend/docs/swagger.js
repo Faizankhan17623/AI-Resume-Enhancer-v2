@@ -961,6 +961,12 @@ const swaggerDocument = {
             },
         },
         '/test-attempts/{attemptId}/answers': {
+            put: {
+                tags: ['Proctored Tests'], summary: 'Autosave answers for an in-progress attempt, does not end it (User only)',
+                parameters: [{ name: 'attemptId', in: 'path', required: true, schema: { type: 'string' } }],
+                requestBody: { content: { 'application/json': { schema: { type: 'object', properties: { answers: { type: 'array', items: { type: 'object', properties: { questionId: { type: 'string' }, answer: { type: 'string' } } } } }, required: ['answers'] } } } },
+                responses: { 200: { description: 'Saved' }, 400: { description: 'Attempt already ended' }, 404: { description: 'Not found' } },
+            },
             post: {
                 tags: ['Proctored Tests'], summary: 'Submit answers for an in-progress attempt (User only)',
                 parameters: [{ name: 'attemptId', in: 'path', required: true, schema: { type: 'string' } }],

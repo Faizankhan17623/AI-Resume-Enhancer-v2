@@ -10,7 +10,7 @@ import * as faceDetection from '@tensorflow-models/face-detection'
 import { FaExclamationTriangle, FaClock, FaCheckCircle, FaEnvelopeOpenText } from 'react-icons/fa'
 import Loading from '../extra/Loading'
 import IconBtn from '../extra/IconBtn'
-import { LogViolation, SubmitTestAnswers } from '../../Services/operations/Test'
+import { LogViolation, SubmitTestAnswers, SaveTestAnswers } from '../../Services/operations/Test'
 import { setAnswer, resetTestAttempt } from '../../Slices/testAttemptSlice'
 import { estimateYawRatio, YAW_AWAY_THRESHOLD } from '../../utils/facePose'
 
@@ -376,6 +376,20 @@ const ProctoredTestRunner = () => {
     const handleAnswerChange = (questionId, value) => {
         dispatch(setAnswer({ questionId, answer: value }))
     }
+
+    // debounced autosave sir, per 2026-12-13 audit must-fix — answers used to live only in
+    // Redux memory until final submit, so a refresh/crash mid-test wiped everything typed so
+    // far while the server clock kept counting down. 3s of no typing before each PUT; skipped
+    // once the attempt has already ended so a late timer tick can't race the final submit.
+    const autosaveTimerRef = useRef(null)
+    useEffect(() => {
+        if (!attemptId || endedRef.current) return
+        clearTimeout(autosaveTimerRef.current)
+        autosaveTimerRef.current = setTimeout(() => {
+            if (!endedRef.current) dispatch(SaveTestAnswers(attemptId, answers, token))
+        }, 3000)
+        return () => clearTimeout(autosaveTimerRef.current)
+    }, [attemptId, answers, token, dispatch])
 
     const handleSubmit = async () => {
         await endTest('manual')

@@ -33,6 +33,12 @@ const testAttemptSlice = createSlice({
         setAnswer(state, value) {
             state.answers[value.payload.questionId] = value.payload.answer
         },
+        // hydrates the answers map from the server on resume sir, per 2026-12-13 audit fix —
+        // payload is the backend's array shape [{questionId, answer}], converted to the map
+        // shape this slice keeps locally
+        setAnswers(state, value) {
+            state.answers = Object.fromEntries((value.payload || []).map((a) => [a.questionId, a.answer]))
+        },
         setAttemptError(state, value) {
             state.attemptError = value.payload
         },
@@ -62,6 +68,7 @@ export const {
     setTestAndAttempt,
     setPreviewTest,
     setAnswer,
+    setAnswers,
     setAttemptError,
     setCameraConsent,
     setViolationState,

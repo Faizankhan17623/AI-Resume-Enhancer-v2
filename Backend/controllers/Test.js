@@ -433,6 +433,10 @@ exports.startAttempt = async (req, res) => {
                 message: 'Resuming your in-progress attempt',
                 attempt: attemptRecord,
                 test: testPayload,
+                // hydrates the frontend's Redux answers map on resume sir, per 2026-12-13 audit
+                // — otherwise a resumed session always starts from a blank answers object even
+                // though the attempt document itself has whatever was last autosaved
+                savedAnswers: attemptRecord.answers || [],
             })
         }
 
@@ -501,6 +505,40 @@ const scoreAnswers = (questions, answers) => {
         if (byId.get(String(q._id)) === q.correctAnswer) earned += q.marks
     }
     return gradable ? earned : null
+}
+
+// PUT /test-attempts/:attemptId/answers sir — autosave, called on a debounce from
+// ProctoredTestRunner as the candidate types, per 2026-12-13 audit must-fix: answers previously
+// lived only in Redux memory until final submit, so a refresh/crash mid-test wiped everything
+// typed so far while the server clock (endsAt) kept counting down regardless. Only ever touches
+// an 'in-progress' attempt — never overwrites a completed/terminated one's final answers.
+exports.saveAnswers = async (req, res) => {
+    try {
+        const candidateId = req?.User.id
+        const { attemptId } = req.params
+        const { answers } = req.body
+
+        if (!mongoose.isValidObjectId(attemptId)) {
+            return res.status(400).json({ success: false, message: 'Invalid attempt id' })
+        }
+
+        const updated = await TestAttempt.findOneAndUpdate(
+            { _id: attemptId, candidate: candidateId, status: 'in-progress' },
+            { answers: answers || [] },
+            { returnDocument: 'after' }
+        ).select('_id')
+        if (!updated) {
+            return res.status(400).json({ success: false, message: 'This test attempt has already ended' })
+        }
+
+        return res.status(200).json({ success: true })
+    } catch (error) {
+        (req.log || logger).error('save answers failed', { err: error })
+        return res.status(500).json({
+            success: false,
+            message: 'Something went wrong while saving your answers',
+        })
+    }
 }
 
 // POST /test-attempts/:attemptId/answers sir — normal completion path
