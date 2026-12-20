@@ -1,7 +1,7 @@
 const express = require('express')
 const route = express.Router()
 const {Auth, isUser} = require('../Middlewares/Auth.js')
-const { aiLimiter } = require('../Middlewares/RateLimit.js')
+const { aiLimiter, authedWriteLimiter } = require('../Middlewares/RateLimit.js')
 const { validate } = require('../Middlewares/Validate.js')
 const { createChatSchema, sendChatMessageSchema } = require('../Validation/schemas.js')
 const {
@@ -22,6 +22,6 @@ route.post('/chat',aiLimiter,Auth,isUser,validate({ body: createChatSchema }),cr
 route.post('/chat/:chatId/message',aiLimiter,Auth,isUser,validate({ body: sendChatMessageSchema }),sendMessage)
 route.get('/chat',Auth,isUser,getChats)
 route.get('/chat/:chatId',Auth,isUser,getChat)
-route.delete('/chat/:chatId',Auth,isUser,deleteChat)
+route.delete('/chat/:chatId',Auth,isUser,authedWriteLimiter,deleteChat)
 
 module.exports = route

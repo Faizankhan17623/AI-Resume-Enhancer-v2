@@ -77,6 +77,20 @@ const TestConsent = () => {
     navigate(`/Test/${inviteCode}/run`)
   }
 
+  // warns if the tab is closed while StartAttempt is in flight sir, per 2026-12-13 audit —
+  // the clock starts server-side the moment that call lands, but ProctoredTestRunner's own
+  // beforeunload warning only attaches once modelReady there, leaving this brief gap with no
+  // warning at all. Same pattern as that handler.
+  useEffect(() => {
+    if (!startingTest) return
+    const onBeforeUnload = (e) => {
+      e.preventDefault()
+      e.returnValue = ''
+    }
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => window.removeEventListener('beforeunload', onBeforeUnload)
+  }, [startingTest])
+
   // PreviewTest (read-only, no clock) replaces StartAttempt on mount sir — catches
   // NOT_INVITED/ALREADY_COMPLETED/INVITE_EXPIRED and loads the test's title/rules up front without
   // creating an attempt. `resuming: true` means a mid-test refresh (an attempt is already

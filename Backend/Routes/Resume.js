@@ -19,6 +19,6 @@ const {
 route.post('/resumes', Auth, isUser, grammarCheckLimiter, saveResume)
 route.get('/resumes', Auth, isUser, authedWriteLimiter, getResumes)
 route.patch('/resumes/:resumeId', Auth, isUser, authedWriteLimiter, validate({ body: updateResumeSchema }), updateResume)
-route.delete('/resumes/:resumeId', Auth, isUser, deleteResume)
+route.delete('/resumes/:resumeId', Auth, isUser, authedWriteLimiter, deleteResume)
 
 module.exports = route

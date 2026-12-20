@@ -55,6 +55,15 @@ const PlanCheckout = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // re-confirm required on a term change sir, per 2026-12-13 audit — without this, checking
+  // "I agree" under one cycle/renewalMode then switching to a materially different one (e.g.
+  // monthly one-time -> yearly auto-renew) left the box checked and Subscribe immediately
+  // clickable for terms the candidate never actually saw checked. Reset directly in each click
+  // handler below (setCycle/setRenewalMode) rather than a useEffect, which React's own
+  // react-hooks/set-state-in-effect rule flags as an avoidable extra render pass.
+  const changeCycle = (c) => { setCycle(c); setAgreed(false) }
+  const changeRenewalMode = (mode) => { setRenewalMode(mode); setAgreed(false) }
+
   const plan = plans.find((p) => p.key === planKey)
   const cycleData = plan?.billingCycles?.[cycle]
 
@@ -146,7 +155,7 @@ const PlanCheckout = () => {
                 return (
                   <button
                     key={c}
-                    onClick={() => setCycle(c)}
+                    onClick={() => changeCycle(c)}
                     className={`text-left rounded-2xl p-5 border transition-all duration-200 cursor-pointer ${
                       selected
                         ? 'bg-richblack-800 border-yellow-50 shadow-[0_0_30px_-12px_rgba(111,191,168,0.35)]'
@@ -219,7 +228,7 @@ const PlanCheckout = () => {
                 Subscriptions, a real recurring mandate) instead of BuyPlan's one-time Order. */}
             <div className="grid grid-cols-2 gap-3 mb-6">
               <button
-                onClick={() => setRenewalMode('onetime')}
+                onClick={() => changeRenewalMode('onetime')}
                 className={`flex items-center justify-center gap-2 rounded-xl p-3 text-sm font-semibold border transition-all duration-200 cursor-pointer ${
                   renewalMode === 'onetime'
                     ? 'bg-richblack-800 border-yellow-50 text-richblack-5'
@@ -229,7 +238,7 @@ const PlanCheckout = () => {
                 One-time
               </button>
               <button
-                onClick={() => setRenewalMode('autorenew')}
+                onClick={() => changeRenewalMode('autorenew')}
                 className={`flex items-center justify-center gap-2 rounded-xl p-3 text-sm font-semibold border transition-all duration-200 cursor-pointer ${
                   renewalMode === 'autorenew'
                     ? 'bg-richblack-800 border-yellow-50 text-richblack-5'

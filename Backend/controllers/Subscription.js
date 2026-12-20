@@ -404,10 +404,21 @@ exports.cancelSubscription = async (req, res) => {
 
         await RazorpayInstance.subscriptions.cancel(sub.razorpaySubscriptionId, true)
 
-        await RazorpaySubscription.updateOne(
-            { _id: sub._id },
-            { status: 'cancelled', cancelledAt: new Date(), cancelledBy: id }
-        )
+        // separate try/catch sir, per 2026-12-13 audit — if THIS write throws, Razorpay has
+        // already genuinely cancelled the mandate but our local row still reads active/created.
+        // It self-heals once the subscription.cancelled webhook arrives, but logging it
+        // distinctly means an error here is never confused with "the Razorpay call itself
+        // failed" (the outer catch below), which is what actually left nothing cancelled.
+        try {
+            await RazorpaySubscription.updateOne(
+                { _id: sub._id },
+                { status: 'cancelled', cancelledAt: new Date(), cancelledBy: id }
+            )
+        } catch (dbError) {
+            logger.error('subscription cancelled on Razorpay but local DB update failed — relying on webhook to reconcile', {
+                err: dbError, userId: req?.User?.id, razorpaySubscriptionId: sub.razorpaySubscriptionId,
+            })
+        }
 
         return res.status(200).json({
             success: true,

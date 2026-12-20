@@ -28,7 +28,7 @@ route.get('/applications/rejection-patterns', Auth, isUser, getRejectionPatterns
 route.post('/applications', Auth, isUser, authedWriteLimiter, validate({ body: createApplicationSchema }), createApplication)
 route.get('/applications', Auth, isUser, getApplications)
 route.patch('/applications/:applicationId', Auth, isUser, authedWriteLimiter, validate({ body: updateApplicationSchema }), updateApplication)
-route.delete('/applications/:applicationId', Auth, isUser, deleteApplication)
+route.delete('/applications/:applicationId', Auth, isUser, authedWriteLimiter, deleteApplication)
 route.post('/applications/:applicationId/diagnose', aiLimiter, Auth, isUser, diagnoseRejection)
 
 module.exports = route

@@ -1,7 +1,7 @@
 const express = require('express')
 const route = express.Router()
 const { Auth, isUser } = require('../Middlewares/Auth.js')
-const { aiLimiter } = require('../Middlewares/RateLimit.js')
+const { aiLimiter, authedWriteLimiter } = require('../Middlewares/RateLimit.js')
 const { validate } = require('../Middlewares/Validate.js')
 const { startMockInterviewSchema, answerMockInterviewSchema } = require('../Validation/schemas.js')
 const {
@@ -20,6 +20,6 @@ route.post('/mock-interview', aiLimiter, Auth, isUser, validate({ body: startMoc
 route.post('/mock-interview/:sessionId/answer', aiLimiter, Auth, isUser, validate({ body: answerMockInterviewSchema }), answerMockInterview)
 route.get('/mock-interview', Auth, isUser, getMockInterviews)
 route.get('/mock-interview/:sessionId', Auth, isUser, getMockInterview)
-route.delete('/mock-interview/:sessionId', Auth, isUser, deleteMockInterview)
+route.delete('/mock-interview/:sessionId', Auth, isUser, authedWriteLimiter, deleteMockInterview)
 
 module.exports = route
